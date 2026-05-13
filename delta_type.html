@@ -1,0 +1,2187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>DELTA-TYPE :: THE PATIENT TRADER</title>
+<style>
+  :root {
+    --neon-pink: #ff2e88;
+    --neon-cyan: #00f0ff;
+    --neon-green: #39ff14;
+    --neon-red:  #ff2d3a;
+    --neon-yellow:#fff200;
+    --neon-purple:#b537f2;
+    --neon-orange:#ff8c00;
+    --neon-blue: #3aa9ff;
+    --bg-deep:   #03050a;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: radial-gradient(ellipse at center, #06091a 0%, #03050a 60%, #000 100%);
+    font-family: 'Courier New', monospace;
+    color: var(--neon-cyan);
+    user-select: none; -webkit-user-select: none;
+  }
+  body {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 8px;
+  }
+  body::before {
+    content: ''; position: fixed; inset: 0;
+    background: repeating-linear-gradient(
+      0deg, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 2px,
+      rgba(0,0,0,0.18) 3px, rgba(0,0,0,0) 4px);
+    pointer-events: none; z-index: 9999; mix-blend-mode: multiply;
+  }
+  body::after {
+    content: ''; position: fixed; inset: 0;
+    background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.55) 100%);
+    pointer-events: none; z-index: 9998;
+  }
+  .cabinet {
+    position: relative;
+    border: 3px solid var(--neon-cyan);
+    border-radius: 14px;
+    box-shadow:
+      0 0 30px rgba(0,240,255,0.45),
+      inset 0 0 30px rgba(0,240,255,0.10);
+    background: #000;
+    padding: 18px 18px 14px;
+    width: min(98vw, 1080px);
+  }
+  .marquee { text-align: center; margin-bottom: 10px; letter-spacing: 6px; }
+  .marquee .title {
+    font-size: clamp(20px, 3.4vw, 36px);
+    font-weight: 900;
+    color: var(--neon-cyan);
+    text-shadow:
+      0 0 8px var(--neon-cyan),
+      0 0 18px rgba(0,240,255,0.55);
+    letter-spacing: 10px;
+  }
+  .marquee .sub {
+    font-size: clamp(9px, 1.2vw, 13px);
+    color: var(--neon-pink);
+    text-shadow: 0 0 8px var(--neon-pink);
+    margin-top: 4px;
+    letter-spacing: 4px;
+  }
+  .screen-wrap {
+    position: relative;
+    background: #000;
+    border: 2px solid var(--neon-pink);
+    box-shadow:
+      0 0 20px rgba(255,46,136,0.35),
+      inset 0 0 30px rgba(255,46,136,0.06);
+    border-radius: 6px;
+    overflow: hidden;
+    aspect-ratio: 16 / 9;
+    max-height: 72vh;
+  }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    image-rendering: pixelated; image-rendering: crisp-edges;
+  }
+  .control-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 10px; gap: 8px;
+    font-size: clamp(8px, 1.05vw, 11px);
+    letter-spacing: 2px; flex-wrap: wrap;
+  }
+  .control-bar .keys { color: var(--neon-yellow); text-shadow: 0 0 6px var(--neon-yellow); }
+  .control-bar .keys b {
+    border: 1px solid var(--neon-cyan);
+    padding: 2px 6px; margin: 0 2px; border-radius: 3px;
+    color: var(--neon-cyan); text-shadow: 0 0 6px var(--neon-cyan);
+    font-weight: normal;
+  }
+  .control-bar .mute {
+    border: 1px solid var(--neon-cyan); background: transparent;
+    color: var(--neon-cyan); padding: 4px 10px; cursor: pointer;
+    border-radius: 3px; font-family: inherit; letter-spacing: 2px;
+    font-size: inherit;
+  }
+  .control-bar .mute:hover { background: rgba(0,240,255,0.1); }
+
+  .touch-controls { display: none; margin-top: 10px; justify-content: space-between; gap: 8px; }
+  .touch-pad { display: flex; gap: 8px; }
+  .touch-btn {
+    width: 56px; height: 56px;
+    border: 2px solid var(--neon-cyan);
+    background: rgba(0, 240, 255, 0.05);
+    color: var(--neon-cyan);
+    font-size: 22px; border-radius: 8px;
+    box-shadow: 0 0 10px rgba(0,240,255,0.4);
+    touch-action: none;
+  }
+  .touch-btn.fire {
+    border-color: var(--neon-pink); color: var(--neon-pink);
+    background: rgba(255, 46, 136, 0.08);
+    box-shadow: 0 0 10px rgba(255,46,136,0.45);
+    width: 80px;
+  }
+  @media (pointer: coarse) { .touch-controls { display: flex; } .screen-wrap { max-height: 60vh; } }
+</style>
+</head>
+<body>
+  <div class="cabinet">
+    <div class="marquee">
+      <div class="title">DELTA-TYPE</div>
+      <div class="sub">&#9654;&nbsp; THE&nbsp;PATIENT&nbsp;TRADER &nbsp;&#9664;</div>
+    </div>
+    <div class="screen-wrap">
+      <canvas id="game" width="960" height="540"></canvas>
+    </div>
+    <div class="control-bar">
+      <div class="keys">
+        <b>&larr;&rarr;&uarr;&darr;</b> / <b>WASD</b> MOVE &nbsp;
+        <b>HOLD SPACE</b> CHARGE &nbsp;
+        <b>RELEASE</b> FIRE &nbsp;
+        <b>Q</b> PLAN POD &nbsp;
+        <b>SHIFT</b> RISK-OFF &nbsp;
+        <b>P</b> PAUSE
+      </div>
+      <button class="mute" id="muteBtn">&#9836; SOUND ON</button>
+    </div>
+    <div class="touch-controls">
+      <div class="touch-pad">
+        <button class="touch-btn" data-key="ArrowLeft">&larr;</button>
+        <button class="touch-btn" data-key="ArrowRight">&rarr;</button>
+        <button class="touch-btn" data-key="ArrowUp">&uarr;</button>
+        <button class="touch-btn" data-key="ArrowDown">&darr;</button>
+      </div>
+      <div class="touch-pad">
+        <button class="touch-btn" data-key="KeyQ">POD</button>
+        <button class="touch-btn fire" data-key="Space">CHARGE</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+'use strict';
+/* =========================================================================
+   DELTA-TYPE :: THE PATIENT TRADER
+   A trading psychology shooter inspired by R-Type.
+   Hold to charge. Patience is your weapon.
+   ========================================================================= */
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+const W = canvas.width;
+const H = canvas.height;
+
+const C = {
+  bg:        '#03050a',
+  pink:      '#ff2e88',
+  cyan:      '#00f0ff',
+  green:     '#39ff14',
+  red:       '#ff2d3a',
+  yellow:    '#fff200',
+  purple:    '#b537f2',
+  orange:    '#ff8c00',
+  blue:      '#3aa9ff',
+  white:     '#ffffff',
+  grey:      '#3a3a4a',
+  dim:       '#1a1f2a',
+};
+
+// ---------- INPUT ----------
+const keys = {};
+const pressed = {};
+addEventListener('keydown', e => {
+  if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','KeyA','KeyD','KeyW','KeyS','KeyP','KeyQ','KeyE','Enter','ShiftLeft'].includes(e.code)) e.preventDefault();
+  if (!keys[e.code]) {
+    pressed[e.code] = true;
+    onKeyDown(e.code);
+  }
+  keys[e.code] = true;
+});
+addEventListener('keyup', e => {
+  if (keys[e.code]) onKeyUp(e.code);
+  keys[e.code] = false;
+});
+function onKeyDown(code) {
+  if (code === 'KeyP') game.togglePause();
+  if (code === 'KeyQ') player.togglePod();
+  if (code === 'Enter') game.handleConfirm();
+  if (code === 'Space') game.spaceDown();
+}
+function onKeyUp(code) {
+  if (code === 'Space') game.spaceUp();
+}
+
+document.querySelectorAll('.touch-btn').forEach(btn => {
+  const code = btn.dataset.key;
+  const press = e => { e.preventDefault(); if (!keys[code]) { onKeyDown(code); pressed[code]=true; } keys[code] = true; };
+  const rel   = e => { e.preventDefault(); if (keys[code]) onKeyUp(code); keys[code] = false; };
+  btn.addEventListener('touchstart', press, { passive: false });
+  btn.addEventListener('touchend',   rel,   { passive: false });
+  btn.addEventListener('touchcancel',rel,   { passive: false });
+  btn.addEventListener('mousedown',  press);
+  btn.addEventListener('mouseup',    rel);
+  btn.addEventListener('mouseleave', rel);
+});
+
+// ---------- AUDIO (calmer than Galaxia) ----------
+const Audio = (function() {
+  let actx = null, muted = false;
+  let masterGain, musicGain, sfxGain;
+  let musicLoop = null, musicStep = 0;
+
+  function init() {
+    if (actx) return;
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    masterGain = actx.createGain(); masterGain.gain.value = 0.5;
+    masterGain.connect(actx.destination);
+    sfxGain = actx.createGain(); sfxGain.gain.value = 0.5; sfxGain.connect(masterGain);
+    musicGain = actx.createGain(); musicGain.gain.value = 0.18; musicGain.connect(masterGain);
+  }
+  function ensure() { if (!actx) init(); if (actx.state==='suspended') actx.resume(); }
+  function setMute(m) { muted = m; if (masterGain) masterGain.gain.value = m ? 0 : 0.5; }
+  function isMuted() { return muted; }
+
+  function tone(freq, dur, type='sine', vol=0.3, slideTo=null, dest=sfxGain, attack=0.01) {
+    if (!actx || muted) return;
+    const o = actx.createOscillator();
+    const g = actx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, actx.currentTime);
+    if (slideTo !== null) o.frequency.exponentialRampToValueAtTime(Math.max(slideTo,30), actx.currentTime + dur);
+    g.gain.setValueAtTime(0.0001, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(vol, actx.currentTime + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
+    o.connect(g); g.connect(dest);
+    o.start();
+    o.stop(actx.currentTime + dur + 0.05);
+  }
+  function noise(dur, vol=0.3, filt=800) {
+    if (!actx || muted) return;
+    const buf = actx.createBuffer(1, actx.sampleRate * dur, actx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random()*2-1) * (1 - i/d.length);
+    const src = actx.createBufferSource(); src.buffer = buf;
+    const bp = actx.createBiquadFilter();
+    bp.type = 'bandpass'; bp.frequency.value = filt; bp.Q.value = 1.2;
+    const g = actx.createGain(); g.gain.value = vol;
+    src.connect(bp); bp.connect(g); g.connect(sfxGain);
+    src.start();
+  }
+
+  const sfx = {
+    tap:      () => tone(440, 0.06, 'square', 0.10, 330),
+    chargeUp: () => tone(220, 0.18, 'sine', 0.18, 880),
+    chargeRelease: (lvl) => {
+      const f = [220, 330, 660, 1200][Math.min(3, lvl)];
+      tone(f, 0.18, 'sawtooth', 0.25, f*0.6);
+      tone(f*2, 0.12, 'triangle', 0.18, f);
+    },
+    hit:      () => { tone(180, 0.10, 'square', 0.20, 80); },
+    explode:  () => { noise(0.3, 0.32, 600); tone(120, 0.18, 'sawtooth', 0.18, 40); },
+    bigBoom:  () => { noise(0.7, 0.5, 350); tone(70, 0.5, 'sawtooth', 0.3, 30); },
+    playerHit:() => { noise(0.4, 0.4, 200); tone(220, 0.5, 'sawtooth', 0.3, 50); },
+    podOut:   () => { tone(660, 0.12, 'triangle', 0.18, 990); },
+    podIn:    () => { tone(990, 0.12, 'triangle', 0.18, 660); },
+    cashIn:   () => { tone(523, 0.18, 'sine', 0.15, 659); setTimeout(()=>tone(783,0.18,'sine',0.15,1046),120); },
+    breath:   () => { tone(174, 1.5, 'sine', 0.10, 261, sfxGain, 0.4); },
+    breathOut:() => { tone(261, 2.0, 'sine', 0.10, 174, sfxGain, 0.4); },
+    chime:    () => { tone(880, 0.5, 'sine', 0.12); setTimeout(()=>tone(1320,0.5,'sine',0.10),120); },
+    tilt:     () => { noise(0.4, 0.3, 300); tone(110, 0.4, 'sawtooth', 0.2, 60); },
+    bossWarn: () => { tone(110, 0.3, 'sawtooth', 0.3); setTimeout(()=>tone(110,0.3,'sawtooth',0.3),300); },
+    gameOver: () => { tone(330, 0.4, 'sine', 0.25, 165); setTimeout(()=>tone(220,0.6,'sine',0.25,110),300); },
+    levelEnd: () => { tone(523,0.2,'sine',0.18); setTimeout(()=>tone(659,0.2,'sine',0.18),180); setTimeout(()=>tone(880,0.4,'sine',0.18),360); },
+  };
+
+  // Ambient slow synth pad + occasional notes
+  const padNotes = [
+    // A minor, peaceful: Am - F - C - G
+    [55, 65, 82], [44, 55, 65], [33, 65, 82], [49, 62, 73],
+  ];
+  function startMusic() {
+    if (musicLoop || muted || !actx) return;
+    musicStep = 0;
+    const stepMs = 4000;
+    const playChord = () => {
+      if (muted) return;
+      const chord = padNotes[musicStep % padNotes.length];
+      for (const f of chord) {
+        const o = actx.createOscillator();
+        const g = actx.createGain();
+        const filt = actx.createBiquadFilter();
+        filt.type = 'lowpass'; filt.frequency.value = 800;
+        o.type = 'sine';
+        o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, actx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.10, actx.currentTime + 1.5);
+        g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + 4.0);
+        o.connect(filt); filt.connect(g); g.connect(musicGain);
+        o.start();
+        o.stop(actx.currentTime + 4.2);
+      }
+      // gentle lead pluck every 2 chords
+      if (musicStep % 2 === 1) {
+        setTimeout(() => {
+          if (muted) return;
+          const ln = [440, 523, 659, 880];
+          const f = ln[Math.floor(Math.random() * ln.length)];
+          tone(f, 1.0, 'triangle', 0.06, null, musicGain, 0.05);
+        }, 1500);
+      }
+      musicStep++;
+    };
+    playChord();
+    musicLoop = setInterval(playChord, stepMs);
+  }
+  function stopMusic() { if (musicLoop) { clearInterval(musicLoop); musicLoop = null; } }
+
+  return { init, ensure, setMute, isMuted, sfx, startMusic, stopMusic };
+})();
+
+function userInteract() {
+  Audio.ensure(); Audio.startMusic();
+  removeEventListener('keydown', userInteract);
+  removeEventListener('mousedown', userInteract);
+  removeEventListener('touchstart', userInteract);
+}
+addEventListener('keydown', userInteract);
+addEventListener('mousedown', userInteract);
+addEventListener('touchstart', userInteract);
+
+document.getElementById('muteBtn').addEventListener('click', e => {
+  const m = !Audio.isMuted();
+  Audio.setMute(m);
+  e.target.innerHTML = m ? '&#9836; SOUND OFF' : '&#9836; SOUND ON';
+});
+
+// ---------- UTILITIES ----------
+const rand = (a, b) => a + Math.random() * (b - a);
+const randi = (a, b) => Math.floor(rand(a, b));
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const dist2 = (ax, ay, bx, by) => { const dx=ax-bx, dy=ay-by; return dx*dx+dy*dy; };
+
+function drawText(text, x, y, opts = {}) {
+  ctx.save();
+  ctx.font = `${opts.weight || 'bold'} ${opts.size || 12}px 'Courier New', monospace`;
+  ctx.textAlign = opts.align || 'left';
+  ctx.textBaseline = opts.baseline || 'top';
+  if (opts.glow) { ctx.shadowColor = opts.color || C.cyan; ctx.shadowBlur = opts.glow; }
+  ctx.fillStyle = opts.color || C.cyan;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+// ---------- PARALLAX STARS ----------
+const stars = [];
+for (let i = 0; i < 160; i++) {
+  stars.push({
+    x: Math.random()*W, y: Math.random()*H,
+    z: Math.random()*0.9 + 0.1,
+    c: Math.random() < 0.85 ? '#cfd4e8' :
+       Math.random() < 0.5  ? C.cyan : C.pink,
+  });
+}
+function updateStars(dt, speedMul=1) {
+  for (const s of stars) {
+    s.x -= dt * 80 * s.z * speedMul;
+    if (s.x < -2) { s.x = W + 2; s.y = Math.random()*H; }
+  }
+}
+function drawStars() {
+  for (const s of stars) {
+    ctx.fillStyle = s.c;
+    ctx.globalAlpha = s.z;
+    ctx.fillRect(Math.floor(s.x), Math.floor(s.y), 2, 2);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ---------- BACKGROUND CANDLE CHART (subtle, ambient) ----------
+const bgChart = {
+  candles: [], scrollX: 0, cw: 10, baseline: H * 0.72, mood: 0, lastPrice: 100,
+  init() { this.candles = []; for (let i = 0; i < 120; i++) this.pushCandle(); },
+  pushCandle() {
+    const drift = this.mood * 0.8;
+    const vol = 3 + Math.abs(this.mood) * 3;
+    const open = this.lastPrice;
+    const close = open + drift + rand(-vol, vol);
+    const high = Math.max(open, close) + rand(0, vol*0.6);
+    const low  = Math.min(open, close) - rand(0, vol*0.6);
+    this.candles.push({ open, close, high, low });
+    this.lastPrice = close;
+    if (this.candles.length > 130) this.candles.shift();
+  },
+  update(dt) {
+    this.scrollX += dt * 18;
+    while (this.scrollX > this.cw) { this.scrollX -= this.cw; this.pushCandle(); }
+    this.mood *= 0.998;
+  },
+  reactKill()  { this.mood = clamp(this.mood + 0.04, -1.5, 1.5); },
+  reactHit()   { this.mood = clamp(this.mood - 0.3, -1.5, 1.5); },
+  reactCalm()  { this.mood = clamp(this.mood + 0.02, -1.5, 1.5); },
+  draw() {
+    ctx.save();
+    ctx.globalAlpha = 0.18;
+    ctx.strokeStyle = 'rgba(0,240,255,0.20)';
+    ctx.beginPath(); ctx.moveTo(0, this.baseline+30); ctx.lineTo(W, this.baseline+30); ctx.stroke();
+    for (let i = 0; i < this.candles.length; i++) {
+      const cdl = this.candles[i];
+      const x = i * this.cw - this.scrollX;
+      if (x < -10 || x > W+10) continue;
+      const cx = x + this.cw/2;
+      const scale = 1.4;
+      const oy = this.baseline - (cdl.open - 100) * scale;
+      const cy = this.baseline - (cdl.close - 100) * scale;
+      const hy = this.baseline - (cdl.high - 100) * scale;
+      const ly = this.baseline - (cdl.low  - 100) * scale;
+      const up = cdl.close >= cdl.open;
+      ctx.fillStyle = ctx.strokeStyle = up ? C.green : C.red;
+      ctx.beginPath(); ctx.moveTo(cx, hy); ctx.lineTo(cx, ly); ctx.stroke();
+      const top = Math.min(oy, cy), bot = Math.max(oy, cy);
+      ctx.fillRect(cx - this.cw/2 + 1, top, this.cw - 2, Math.max(1, bot-top));
+    }
+    ctx.restore();
+  }
+};
+
+// ---------- PARTICLES ----------
+const particles = [];
+function spawnParticles(x, y, color, count=12, speed=2.5, life=0.7, size=3) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const s = speed * (0.5 + Math.random());
+    particles.push({ x, y, vx: Math.cos(a)*s*60, vy: Math.sin(a)*s*60, life, age: 0, color, size: size*(0.5+Math.random()) });
+  }
+}
+function updateParticles(dt) {
+  for (let i = particles.length-1; i >= 0; i--) {
+    const p = particles[i];
+    p.age += dt; p.x += p.vx*dt; p.y += p.vy*dt; p.vx *= 0.94; p.vy *= 0.94;
+    if (p.age >= p.life) particles.splice(i, 1);
+  }
+}
+function drawParticles() {
+  for (const p of particles) {
+    const t = 1 - p.age/p.life;
+    ctx.globalAlpha = t;
+    ctx.fillStyle = p.color;
+    ctx.shadowBlur = 8; ctx.shadowColor = p.color;
+    const s = p.size * t;
+    ctx.fillRect(p.x - s/2, p.y - s/2, s, s);
+  }
+  ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+}
+
+// ---------- BREATHING PACER (always-on) ----------
+const breath = {
+  t: 0,
+  phase: 0,
+  durations: [4.0, 1.5, 5.0, 1.0],  // IN, HOLD, OUT, HOLD
+  labels: ['BREATHE IN', 'HOLD', 'BREATHE OUT', 'HOLD'],
+  colors: [C.cyan, C.green, C.blue, C.green],
+  update(dt) {
+    this.t += dt;
+    if (this.t >= this.durations[this.phase]) {
+      this.t = 0;
+      this.phase = (this.phase + 1) % 4;
+      if (this.phase === 0) Audio.sfx.breath();
+      if (this.phase === 2) Audio.sfx.breathOut();
+    }
+  },
+  isInhale()  { return this.phase === 0; },
+  isExhale()  { return this.phase === 2; },
+  isHold()    { return this.phase === 1 || this.phase === 3; },
+  // 0..1 progress in current phase
+  phaseT()    { return this.t / this.durations[this.phase]; },
+  // Pulse value 0..1 representing current "breath openness"
+  openness() {
+    if (this.phase === 0) return this.phaseT();
+    if (this.phase === 1) return 1;
+    if (this.phase === 2) return 1 - this.phaseT();
+    return 0;
+  },
+};
+
+// ---------- MANTRAS ----------
+const MANTRAS = [
+  "you don't have to trade",
+  "the market will be open tomorrow",
+  "one good trade is enough",
+  "the pause is the edge",
+  "boredom is profitable",
+  "patience compounds",
+  "cash is a position",
+  "wait for the fat pitch",
+  "most signals are noise",
+  "do nothing if uncertain",
+  "set up. don't chase",
+  "your edge is your discipline",
+  "sit on your hands",
+  "the next setup will come",
+  "small. consistent. sustainable.",
+  "process over outcome",
+  "breathe before you click",
+];
+const mantra = {
+  t: 0,
+  nextAt: 22 + Math.random() * 15,
+  current: null,
+  age: 0,
+  life: 4.5,
+  show(text) {
+    this.current = text;
+    this.age = 0;
+  },
+  update(dt, composure) {
+    this.t += dt;
+    if (this.current) {
+      this.age += dt;
+      if (this.age >= this.life) this.current = null;
+    }
+    // Trigger on tilt or on timer
+    if (!this.current && this.t >= this.nextAt) {
+      this.show(MANTRAS[Math.floor(Math.random() * MANTRAS.length)]);
+      // More frequent when tilted
+      const base = composure < 40 ? 14 : 28;
+      this.nextAt = this.t + base + Math.random() * 12;
+    }
+  },
+  draw() {
+    if (!this.current) return;
+    const t = this.age / this.life;
+    // fade in/out envelope
+    let a = 1;
+    if (t < 0.15) a = t / 0.15;
+    else if (t > 0.85) a = (1 - t) / 0.15;
+    ctx.save();
+    ctx.globalAlpha = a * 0.85;
+    drawText(this.current, W/2, H * 0.32, { size: 20, color: C.cyan, glow: 14, align:'center' });
+    ctx.globalAlpha = a * 0.5;
+    drawText('▸ ' + this.current.toUpperCase() + ' ◂', W/2, H * 0.32 - 26, { size: 9, color: C.pink, glow: 4, align:'center' });
+    ctx.restore();
+  },
+  reset() { this.t = 0; this.nextAt = 22 + Math.random() * 15; this.current = null; this.age = 0; }
+};
+
+// ---------- POPUPS ----------
+const popups = [];
+function popup(x, y, text, color=C.cyan, life=1.2, vy=-30, size=12) {
+  popups.push({ x, y, text, color, life, age: 0, vy, size });
+}
+function updatePopups(dt) {
+  for (let i = popups.length-1; i >= 0; i--) {
+    const p = popups[i];
+    p.age += dt; p.y += p.vy * dt; p.vy *= 0.97;
+    if (p.age >= p.life) popups.splice(i, 1);
+  }
+}
+function drawPopups() {
+  for (const p of popups) {
+    const t = 1 - p.age/p.life;
+    ctx.globalAlpha = t;
+    drawText(p.text, p.x, p.y, { size: p.size, color: p.color, glow: 8, align:'center' });
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ---------- PLAYER ----------
+const player = {
+  x: 120, y: H/2, w: 28, h: 20,
+  speed: 240,
+  hp: 100, maxHp: 100,
+  composure: 100,        // 0..100  (100 = ice cold)
+  charge: 0,             // 0..1 charge level
+  charging: false,
+  fireCool: 0,           // for tap-fire spam cap
+  pod: null,             // PodState
+  invuln: 0,
+  alive: true,
+  inCash: false,         // in safe zone
+  cashHoldT: 0,
+  patientFlightT: 0,     // flying without firing builds composure
+  recentlyFiredT: 0,
+
+  // psychology stats
+  shotsTotal: 0, shotsCharged: 0, shotsPanic: 0,
+  enemiesKilled: 0, enemiesMissed: 0,
+  cashTime: 0,
+  tiltTime: 0,
+  maxTilt: 0,
+  hitsTaken: 0,
+
+  // new psychology systems
+  restraintT: 0,           // seconds since last shot
+  restraintTier: 0,        // 0,1,2,3 for thresholds (0, 5s, 10s, 15s)
+  zenBonus: false,         // if true, next shot is 2x dmg
+  zenLevelsHit: 0,
+  hitTimestamps: [],       // for stop-loss trigger
+  stopLossActive: 0,       // seconds remaining of stop-loss immunity
+  riskOff: false,          // shift held
+  riskOffMeter: 1,         // 0..1 fuel
+  panicWindow: [],         // timestamps of uncharged shots
+
+  reset() {
+    this.x = 120; this.y = H/2;
+    this.hp = this.maxHp;
+    this.composure = 100;
+    this.charge = 0; this.charging = false;
+    this.fireCool = 0;
+    this.invuln = 1.5;
+    this.alive = true;
+    this.inCash = false; this.cashHoldT = 0; this.patientFlightT = 0;
+    this.recentlyFiredT = 0;
+    this.pod = makePod();
+    this.shotsTotal = this.shotsCharged = this.shotsPanic = 0;
+    this.enemiesKilled = this.enemiesMissed = 0;
+    this.cashTime = 0; this.tiltTime = 0; this.maxTilt = 0; this.hitsTaken = 0;
+    this.restraintT = 0; this.restraintTier = 0; this.zenBonus = false; this.zenLevelsHit = 0;
+    this.hitTimestamps = []; this.stopLossActive = 0;
+    this.riskOff = false; this.riskOffMeter = 1;
+    this.panicWindow = [];
+  },
+
+  togglePod() {
+    if (!this.pod) return;
+    if (this.pod.state === 'attached' || this.pod.state === 'returning') {
+      this.pod.state = 'launching';
+      this.pod.vx = 480; this.pod.vy = 0;
+      Audio.sfx.podOut();
+      popup(this.x, this.y - 30, 'PLAN DEPLOYED', C.orange, 0.9);
+    } else if (this.pod.state === 'free' || this.pod.state === 'launching') {
+      this.pod.state = 'returning';
+      Audio.sfx.podIn();
+    }
+  }
+};
+
+function makePod() {
+  return { x: player ? player.x - 30 : 90, y: H/2, vx: 0, vy: 0, state: 'attached', t: 0, hp: 100 };
+}
+
+// ---------- BULLETS ----------
+const bullets = [];      // player
+const eBullets = [];     // enemy
+const enemies = [];
+const drops = [];
+const cashZones = [];    // safe spots
+
+function spawnPlayerShot(level) {
+  // level: 0=tap, 1=25%, 2=50%, 3=75%, 4=100%+
+  player.shotsTotal++;
+  // Damage by level, accuracy/composure modifier
+  const composureMul = 0.5 + 0.5 * (player.composure / 100); // 0.5..1.0
+  const data = [
+    { dmg: 1, sx: 18, w: 4, color: C.cyan,   pierce: 0, vol: 0.1 },
+    { dmg: 4, sx: 22, w: 6, color: C.cyan,   pierce: 0, vol: 0.18 },
+    { dmg: 10,sx: 30, w: 10,color: C.yellow, pierce: 1, vol: 0.25 },
+    { dmg: 22,sx: 42, w: 14,color: C.orange, pierce: 2, vol: 0.32 },
+    { dmg: 45,sx: 60, w: 22,color: C.pink,   pierce: 4, vol: 0.4  },
+  ];
+  const d = data[Math.min(4, Math.max(0, level))];
+  // ZEN BONUS: 15s+ of restraint doubles damage on the next shot
+  const zenMul = player.zenBonus ? 2 : 1;
+  const finalDmg = Math.round(d.dmg * composureMul * zenMul);
+  bullets.push({
+    x: player.x + 24, y: player.y,
+    vx: 720, vy: 0,
+    dmg: finalDmg,
+    w: d.sx, h: d.w, color: player.zenBonus ? C.white : d.color,
+    pierce: d.pierce + (player.zenBonus ? 2 : 0), hits: 0,
+    life: 1.4, age: 0,
+    level, zen: player.zenBonus
+  });
+  if (player.zenBonus) {
+    popup(player.x + 30, player.y - 20, 'ZEN STRIKE', C.white, 1.2, -16, 14);
+    spawnParticles(player.x + 22, player.y, C.white, 12, 2, 0.5, 3);
+    player.zenBonus = false;
+  }
+  Audio.sfx.chargeRelease(level);
+  if (level === 0) {
+    player.shotsPanic++;
+    // panic shots raise tilt slightly
+    player.composure = Math.max(0, player.composure - 2);
+    // record for panic detection
+    player.panicWindow.push(performance.now());
+  } else {
+    player.shotsCharged++;
+    // charged shots restore composure
+    player.composure = Math.min(100, player.composure + 1.5 * level);
+  }
+  player.recentlyFiredT = 0.4;
+  player.restraintT = 0;
+  player.restraintTier = 0;
+}
+
+// ---------- ENEMY TYPES ----------
+/*
+  Each enemy is a candle archetype with psychology meaning:
+    noise   - small clutter that buzzes by, low HP
+    fomo    - golden coin candle; if you miss it (escapes left edge) raises tilt a lot
+    panic   - red diving candle that homes weakly toward player
+    dump    - large red candle that fires a burst of bullets and continues
+    pump    - green candle that fires green spirals
+    bag     - tank candle, takes patience to kill
+    lure    - flashy candle, fires fake gold (tempts spam fire)
+*/
+const ETYPES = {
+  noise:  { hp: 1,  color: C.dim,    w: 18, h: 18, score: 30,  tiltOnMiss: 0, points: 1  },
+  fomo:   { hp: 1,  color: C.yellow, w: 22, h: 30, score: 200, tiltOnMiss: 12, points: 3 },
+  panic:  { hp: 2,  color: C.red,    w: 26, h: 32, score: 100, tiltOnMiss: 4, points: 2 },
+  dump:   { hp: 6,  color: C.red,    w: 36, h: 50, score: 350, tiltOnMiss: 6, points: 5 },
+  pump:   { hp: 5,  color: C.green,  w: 32, h: 42, score: 300, tiltOnMiss: 6, points: 5 },
+  bag:    { hp: 18, color: C.purple, w: 50, h: 60, score: 800, tiltOnMiss: 8, points: 10 },
+  lure:   { hp: 1,  color: C.yellow, w: 24, h: 24, score: 50,  tiltOnMiss: 0, points: 0 }, // bait
+};
+
+function makeEnemy(type, opts={}) {
+  const t = ETYPES[type];
+  const e = {
+    type,
+    x: opts.x !== undefined ? opts.x : W + 30,
+    y: opts.y !== undefined ? opts.y : rand(60, H - 80),
+    vx: opts.vx || -110,
+    vy: opts.vy || 0,
+    hp: t.hp, maxHp: t.hp,
+    w: t.w, h: t.h,
+    fireCool: rand(1.5, 3),
+    t: 0,
+    state: 'fly',
+    pattern: opts.pattern || 'straight',
+    amp: opts.amp || 60,
+    baseY: opts.y !== undefined ? opts.y : rand(80, H-100),
+    flashT: 0,
+  };
+  enemies.push(e);
+  return e;
+}
+
+function enemyShoot(e, aimed=false) {
+  const speed = 220 + Math.random()*60;
+  let vx = -speed, vy = 0;
+  if (aimed) {
+    const dx = player.x - e.x, dy = player.y - e.y;
+    const len = Math.hypot(dx,dy)||1;
+    vx = (dx/len)*speed; vy = (dy/len)*speed;
+  }
+  const T = ETYPES[e.type];
+  eBullets.push({ x: e.x - 8, y: e.y, vx, vy, color: T.color, life: 3, age: 0, size: 4 });
+}
+
+function enemyBurst(e, n=6, spread=0.8) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.PI + (i - (n-1)/2) * spread / n;
+    const speed = 220;
+    const T = ETYPES[e.type];
+    eBullets.push({ x: e.x, y: e.y, vx: Math.cos(a)*speed, vy: Math.sin(a)*speed, color: T.color, life: 3, age: 0, size: 5 });
+  }
+}
+
+// ---------- BOSS: MR. FOMO ----------
+const boss = { active: false, ref: null };
+function makeBoss() {
+  return {
+    type: 'boss', x: W + 100, y: H/2, vx: 0, vy: 0,
+    hp: 320, maxHp: 320,
+    w: 110, h: 90,
+    phase: 0,    // 0 entry, 1 dodge, 2 aggressive, 3 tilted
+    fireCool: 3,
+    t: 0, flashT: 0,
+    moveT: 0,
+    teaseCool: 4,
+    state: 'entry',
+  };
+}
+
+function bossSpawn() {
+  boss.active = true;
+  boss.ref = makeBoss();
+  Audio.sfx.bossWarn();
+  popup(W/2, 80, 'MR. FOMO APPROACHES', C.pink, 2.5, -10, 22);
+}
+
+function bossUpdate(dt) {
+  const b = boss.ref;
+  if (!b) return;
+  b.t += dt;
+  b.moveT += dt;
+  b.flashT = Math.max(0, b.flashT - dt);
+
+  if (b.state === 'entry') {
+    b.x = lerp(b.x, W - 160, Math.min(1, dt * 1.2));
+    if (Math.abs(b.x - (W - 160)) < 4) { b.state = 'phase1'; b.t = 0; }
+    return;
+  }
+
+  // Decide phase by HP
+  const hpFrac = b.hp / b.maxHp;
+  if (hpFrac < 0.33) b.phase = 2;
+  else if (hpFrac < 0.66) b.phase = 1;
+  else b.phase = 0;
+
+  // Movement — erratic, dodgy in phase 0/1
+  const t = b.moveT;
+  if (b.phase === 0) {
+    b.y = H/2 + Math.sin(t * 1.4) * 140;
+    b.x = W - 160 + Math.cos(t * 0.9) * 60;
+  } else if (b.phase === 1) {
+    b.y = H/2 + Math.sin(t * 2.0) * 170 + Math.cos(t * 0.6) * 30;
+    b.x = W - 180 + Math.sin(t * 1.2) * 100;
+  } else {
+    // tilted: slumps and twitches
+    b.y = H/2 + Math.sin(t * 6) * 30 + 60;
+    b.x = W - 200 + Math.cos(t * 0.5) * 30;
+  }
+
+  // FIRING — varies by phase
+  b.fireCool -= dt;
+  if (b.fireCool <= 0) {
+    if (b.phase === 0) {
+      // Fake-out: drop a "LURE" coin that looks like a power-up
+      bossLureDrop(b);
+      b.fireCool = 2.4;
+    } else if (b.phase === 1) {
+      // Aimed double-spread
+      const dx = player.x - b.x, dy = player.y - b.y;
+      const base = Math.atan2(dy, dx);
+      for (let i = -1; i <= 1; i++) {
+        const a = base + i * 0.18;
+        eBullets.push({ x: b.x, y: b.y, vx: Math.cos(a)*280, vy: Math.sin(a)*280, color: C.pink, life: 3, age: 0, size: 6 });
+      }
+      // plus a panic FOMO swarm
+      for (let i = 0; i < 5; i++) {
+        makeEnemy('fomo', { x: b.x - 40, y: b.y + rand(-30,30), vx: -260, pattern: 'sine' });
+      }
+      b.fireCool = 2.0;
+    } else {
+      // Phase 2: tilted, sprays wildly
+      const N = 14;
+      for (let i = 0; i < N; i++) {
+        const a = (i / N) * Math.PI * 2 + b.t*1.5;
+        eBullets.push({ x: b.x, y: b.y, vx: Math.cos(a)*180, vy: Math.sin(a)*180, color: C.red, life: 3.5, age: 0, size: 5 });
+      }
+      b.fireCool = 1.4;
+    }
+  }
+}
+
+function bossLureDrop(b) {
+  // Visual mimic of a power-up that EXPLODES if you shoot it
+  drops.push({
+    x: b.x - 40, y: b.y, vx: -180, vy: rand(-30, 30),
+    type: 'LURE', life: 6, age: 0, fakePower: true
+  });
+}
+
+function bossDraw() {
+  const b = boss.ref;
+  if (!b) return;
+  ctx.save();
+  ctx.translate(b.x, b.y);
+
+  const flash = b.flashT > 0;
+  const eyes = flash ? C.white : C.red;
+  const skin = flash ? C.white : (b.phase === 2 ? '#a0a0a0' : C.pink);
+  const horn = flash ? C.white : C.yellow;
+  // Body — bull-bear hybrid (top half pink, bottom half cyan)
+  ctx.shadowColor = skin; ctx.shadowBlur = 18;
+  ctx.fillStyle = skin;
+  ctx.fillRect(-b.w/2, -b.h/2, b.w, b.h/2);
+  ctx.shadowColor = C.cyan;
+  ctx.fillStyle = flash ? C.white : C.cyan;
+  ctx.fillRect(-b.w/2, 0, b.w, b.h/2);
+  // outline
+  ctx.shadowBlur = 8;
+  ctx.strokeStyle = C.yellow; ctx.lineWidth = 2;
+  ctx.strokeRect(-b.w/2, -b.h/2, b.w, b.h);
+  ctx.shadowBlur = 0;
+  // horns
+  ctx.fillStyle = horn;
+  ctx.beginPath();
+  ctx.moveTo(-b.w/2, -b.h/2);
+  ctx.lineTo(-b.w/2 - 14, -b.h/2 - 14);
+  ctx.lineTo(-b.w/2 + 6, -b.h/2 - 4);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(b.w/2, -b.h/2);
+  ctx.lineTo(b.w/2 + 14, -b.h/2 - 14);
+  ctx.lineTo(b.w/2 - 6, -b.h/2 - 4);
+  ctx.fill();
+  // eyes
+  ctx.fillStyle = '#000';
+  ctx.fillRect(-b.w/3 - 5, -b.h/4 - 5, 14, 10);
+  ctx.fillRect( b.w/3 - 9, -b.h/4 - 5, 14, 10);
+  ctx.fillStyle = eyes;
+  const ex = b.phase === 2 ? 1 : (Math.sin(b.t*4) < 0 ? -2 : 2);
+  ctx.fillRect(-b.w/3 - 5 + 4 + ex, -b.h/4 - 3, 4, 6);
+  ctx.fillRect( b.w/3 - 9 + 4 + ex, -b.h/4 - 3, 4, 6);
+  // mouth (smug grin in phase 0, gritted in phase 2)
+  ctx.fillStyle = '#000';
+  if (b.phase === 2) {
+    ctx.fillRect(-b.w/4, b.h/4, b.w/2, 6);
+  } else {
+    ctx.fillRect(-b.w/4, b.h/4, b.w/2, 5);
+    ctx.fillStyle = C.white;
+    for (let i = 0; i < 5; i++) {
+      ctx.fillRect(-b.w/4 + i*((b.w/2)/5), b.h/4, ((b.w/2)/5)-1, 3);
+    }
+  }
+  ctx.restore();
+
+  // HP bar
+  ctx.save();
+  const bw = 320, bh = 8;
+  ctx.fillStyle = '#220';
+  ctx.fillRect(W/2 - bw/2, 14, bw, bh);
+  ctx.fillStyle = C.pink;
+  ctx.fillRect(W/2 - bw/2, 14, bw * (b.hp / b.maxHp), bh);
+  ctx.strokeStyle = C.cyan; ctx.lineWidth = 1;
+  ctx.strokeRect(W/2 - bw/2, 14, bw, bh);
+  drawText('MR. FOMO', W/2, 26, { size: 11, color: C.pink, glow: 6, align:'center' });
+  ctx.restore();
+}
+
+// ---------- CASH POSITION ZONES ----------
+function spawnCashZone(opts={}) {
+  cashZones.push({
+    x: opts.x !== undefined ? opts.x : W + 60,
+    y: opts.y !== undefined ? opts.y : rand(100, H-100),
+    vx: opts.vx || -90,
+    r: 56,
+    t: 0,
+    used: false,
+  });
+}
+
+// ---------- WAVE / LEVEL SCRIPT ----------
+// We want a paced 4-5 minute session with breathing breaks and a final boss.
+// Time-based script.
+const script = [];
+function S(t, fn) { script.push({ t, fn, fired: false }); }
+function clearScript() { script.length = 0; }
+function buildScript() {
+  clearScript();
+  let T = 0;
+
+  // 0:00 — intro line
+  S(0.5, () => { popup(W/2, 100, 'HOLD FIRE TO CHARGE', C.cyan, 3.2, -8, 18); popup(W/2, 130, 'PATIENCE IS YOUR WEAPON', C.yellow, 3.2, -8, 14); });
+
+  // 0:00 — gentle warmup noise
+  S(4,  () => makeEnemy('noise', { y: 200, vx: -150 }));
+  S(5,  () => makeEnemy('noise', { y: 320, vx: -150 }));
+  S(7,  () => makeEnemy('noise', { y: 140, vx: -150 }));
+  S(9,  () => makeEnemy('noise', { y: 380, vx: -150, pattern: 'sine', amp: 50 }));
+
+  // 0:12 — first FOMO bait: easy gold to miss
+  S(12, () => popup(W/2, 90, 'FOMO INCOMING — CHASE OR HOLD?', C.yellow, 3.0, -8, 14));
+  S(14, () => makeEnemy('fomo', { y: 200, vx: -260, pattern: 'sine', amp: 40 }));
+  S(15.5, () => makeEnemy('fomo', { y: 330, vx: -260, pattern: 'sine', amp: 40 }));
+
+  // 0:20 — cash position introduced
+  S(20, () => popup(W/2, 80, 'CASH POSITION INCOMING', C.green, 2.8, -8, 16));
+  S(21, () => popup(W/2, 110, 'ENTER TO RESET COMPOSURE', C.cyan, 2.8, -8, 12));
+  S(22, () => spawnCashZone({ y: H/2 }));
+
+  // 0:35 — panic wave
+  S(35, () => { for (let i = 0; i < 3; i++) makeEnemy('panic', { y: 140 + i*80, vx: -160 - i*20, pattern: 'sine' }); });
+  S(40, () => makeEnemy('dump', { y: 200, vx: -100 }));
+  S(45, () => makeEnemy('pump', { y: 320, vx: -110 }));
+
+  // 0:55 — pacing pause (no break, just a calmer beat)
+  S(55, () => popup(W/2, 100, 'BREATHE WITH THE PACER &#9678;', C.cyan, 3.0, -8, 14));
+
+  // 1:25 — pressure wave
+  S(85, () => popup(W/2, 100, 'SECTOR 2 :: GREED CLUSTER', C.yellow, 2.5, -8, 16));
+  S(88, () => { for (let i = 0; i < 5; i++) makeEnemy('fomo', { y: 100 + i*70, vx: -240 - i*10, pattern: 'sine', amp: 30 }); });
+  S(95, () => makeEnemy('bag', { y: H/2, vx: -80 }));
+  S(105, () => { for (let i = 0; i < 3; i++) makeEnemy('panic', { y: 150 + i*100, vx: -180 }); });
+  S(108, () => spawnCashZone({ y: 140 }));
+  S(112, () => makeEnemy('dump', { y: 360, vx: -120 }));
+  S(115, () => makeEnemy('dump', { y: 200, vx: -120 }));
+
+  // 2:05 — mantra moment
+  S(125, () => popup(W/2, 100, 'THE PAUSE IS THE EDGE', C.cyan, 3.0, -8, 16));
+
+  // 2:35 — boss warning
+  S(155, () => popup(W/2, 100, '!! MR. FOMO DETECTED !!', C.red, 3.0, -8, 22));
+  S(158, () => bossSpawn());
+}
+
+function runScript(t) {
+  for (const s of script) {
+    if (!s.fired && t >= s.t) { s.fired = true; try { s.fn(); } catch (e) { console.error(e); } }
+  }
+}
+
+// ---------- GAME STATE ----------
+const game = {
+  state: 'TITLE',  // TITLE, INTRO, PLAY, BREATHE, PAUSED, BOSS, OUTRO, GAME_OVER
+  prevState: null,
+  t: 0,
+  score: 0,
+  hiScore: parseInt(localStorage.getItem('deltaTypeHi') || '0', 10),
+  paused: false,
+  shake: 0,
+
+  start() {
+    this.t = 0;
+    this.score = 0;
+    this.shake = 0;
+    bullets.length = 0; eBullets.length = 0; enemies.length = 0; drops.length = 0; cashZones.length = 0;
+    boss.active = false; boss.ref = null;
+    bgChart.init();
+    buildScript();
+    player.reset();
+    mantra.reset();
+    breath.t = 0; breath.phase = 0;
+    this.state = 'PLAY';
+  },
+
+  togglePause() {
+    if (this.state === 'PLAY' || this.state === 'BOSS') this.paused = !this.paused;
+  },
+  handleConfirm() {
+    if (this.state === 'TITLE') this.start();
+    else if (this.state === 'OUTRO' || this.state === 'GAME_OVER') {
+      if ((this.endT || 0) > 1.5) this.state = 'TITLE';
+  },
+  spaceDown() {
+    if (this.state !== 'PLAY' && this.state !== 'BOSS') return;
+    if (!player.alive || player.composure <= 0) return;
+    if (player.inCash || player.riskOff) return;
+    player.charging = true;
+    player.charge = 0;
+  },
+  spaceUp() {
+    if (this.state === 'TITLE') { this.start(); return; }
+    if (this.state === 'OUTRO' || this.state === 'GAME_OVER') { if ((this.endT || 0) > 1.5) this.state = 'TITLE'; return; }
+    if (!player.charging) return;
+    player.charging = false;
+    if (player.composure <= 0 || !player.alive || player.inCash || player.riskOff) { player.charge = 0; return; }
+    // Determine level by charge
+    const c = player.charge;
+    let lvl = 0;
+    if (c >= 1.0)      lvl = 4;
+    else if (c >= 0.75) lvl = 3;
+    else if (c >= 0.5)  lvl = 2;
+    else if (c >= 0.25) lvl = 1;
+    else lvl = 0;
+    spawnPlayerShot(lvl);
+    player.charge = 0;
+    // Panic-fire intervention: 5 uncharged shots in 3s triggers a calming message
+    if (lvl === 0) {
+      const now = performance.now();
+      player.panicWindow = player.panicWindow.filter(t => now - t < 3000);
+      if (player.panicWindow.length >= 5) {
+        player.panicWindow = [];
+        popup(W/2, 110, 'YOU\'RE FORCING IT', C.orange, 2.4, -10, 18);
+        popup(W/2, 138, 'one good shot > five panic shots', C.cyan, 2.4, -10, 11);
+        Audio.sfx.tilt();
+      }
+    }
+  },
+
+  endLevel(success) {
+    this.endT = 0;
+    this.state = success ? 'OUTRO' : 'GAME_OVER';
+    if (this.score > this.hiScore) {
+      this.hiScore = this.score;
+      try { localStorage.setItem('deltaTypeHi', String(this.hiScore)); } catch(e) {}
+    }
+    if (success) Audio.sfx.levelEnd(); else Audio.sfx.gameOver();
+  },
+};
+
+// ---------- LOOP ----------
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.033, (now - last) / 1000);
+  last = now;
+  update(dt);
+  render();
+  requestAnimationFrame(frame);
+}
+
+function update(dt) {
+  for (const k in pressed) pressed[k] = false;
+
+  if (game.paused && (game.state === 'PLAY' || game.state === 'BOSS')) return;
+
+  // Speed of starfield reflects mood
+  let sm = 1;
+  if (game.state === 'BREATHE') sm = 0.3;
+  if (game.state === 'TITLE')   sm = 0.6;
+  updateStars(dt, sm);
+  bgChart.update(dt);
+  updateParticles(dt);
+  updatePopups(dt);
+
+  // Breathing pacer ticks always (it's the heartbeat of the whole game)
+  breath.update(dt);
+
+  if (game.state === 'TITLE') return;
+
+  if (game.state === 'OUTRO' || game.state === 'GAME_OVER') {
+    game.endT = (game.endT || 0) + dt;
+    return;
+  }
+
+  // Mantras
+  mantra.update(dt, player.composure);
+
+  // ---- PLAY / BOSS ----
+  // Risk-off slows the world but not the player
+  const worldDt = player.riskOff ? dt * 0.35 : dt;
+  game.t += worldDt;
+  runScript(game.t);
+  if (game.shake > 0) game.shake = Math.max(0, game.shake - dt*40);
+
+  // Player movement (uses real time — risk-off doesn't slow you)
+  updatePlayer(dt);
+
+  // Pod (extension of player, real time)
+  updatePod(dt);
+
+  // World entities use worldDt (slowed by risk-off)
+  updateCashZones(worldDt);
+  updateDrops(worldDt);
+  updateEnemies(worldDt);
+  if (boss.active && boss.ref) bossUpdate(worldDt);
+
+  // Player bullets fly at normal speed
+  for (let i = bullets.length-1; i >= 0; i--) {
+    const b = bullets[i];
+    b.x += b.vx * dt; b.y += b.vy * dt; b.age += dt;
+    if (b.age > b.life || b.x > W+30) bullets.splice(i, 1);
+  }
+  // Enemy bullets slow with world
+  for (let i = eBullets.length-1; i >= 0; i--) {
+    const b = eBullets[i];
+    b.x += b.vx * worldDt; b.y += b.vy * worldDt; b.age += worldDt;
+    if (b.age > b.life || b.x < -20 || b.x > W+20 || b.y < -20 || b.y > H+20) eBullets.splice(i, 1);
+  }
+
+  // Collisions
+  collisions();
+
+  // End conditions
+  if (player.hp <= 0 && player.alive) {
+    player.alive = false;
+    spawnParticles(player.x, player.y, C.cyan, 60, 5, 1.4, 5);
+    spawnParticles(player.x, player.y, C.pink, 30, 5, 1.0, 4);
+    Audio.sfx.bigBoom();
+    game.shake = 30;
+    setTimeout(() => game.endLevel(false), 600);
+  }
+  if (boss.active && boss.ref && boss.ref.hp <= 0) {
+    spawnParticles(boss.ref.x, boss.ref.y, C.pink, 80, 6, 1.6, 6);
+    spawnParticles(boss.ref.x, boss.ref.y, C.cyan, 60, 6, 1.6, 5);
+    Audio.sfx.bigBoom();
+    game.shake = 40;
+    boss.active = false; boss.ref = null;
+    setTimeout(() => game.endLevel(true), 1400);
+  }
+}
+
+function updatePlayer(dt) {
+  if (!player.alive) return;
+  // Tilt is implicit via composure
+  player.invuln = Math.max(0, player.invuln - dt);
+  player.recentlyFiredT = Math.max(0, player.recentlyFiredT - dt);
+  player.stopLossActive = Math.max(0, player.stopLossActive - dt);
+
+  // ---- RISK-OFF (Shift) ----
+  const wantRisk = (keys['ShiftLeft'] || keys['ShiftRight']) && !player.inCash;
+  if (wantRisk && player.riskOffMeter > 0.05) {
+    player.riskOff = true;
+    player.riskOffMeter = Math.max(0, player.riskOffMeter - dt * 0.33);  // 3s drain
+    player.composure = Math.min(100, player.composure + dt * 10);
+  } else {
+    player.riskOff = false;
+    player.riskOffMeter = Math.min(1, player.riskOffMeter + dt * 0.15);  // ~6.5s refill
+  }
+
+  // ---- RESTRAINT STREAK ----
+  if (player.charging || player.recentlyFiredT > 0) {
+    // not really restraining if you're firing/charging up to fire
+    if (player.recentlyFiredT > 0) { player.restraintT = 0; player.restraintTier = 0; }
+  } else {
+    player.restraintT += dt;
+    const tiers = [0, 5, 10, 15];
+    let newTier = 0;
+    for (let i = tiers.length-1; i >= 0; i--) {
+      if (player.restraintT >= tiers[i]) { newTier = i; break; }
+    }
+    if (newTier > player.restraintTier) {
+      player.restraintTier = newTier;
+      if (newTier === 1) {
+        popup(player.x, player.y - 30, 'RESTRAINT +5s', C.cyan, 1.0, -14, 11);
+        player.composure = Math.min(100, player.composure + 8);
+      } else if (newTier === 2) {
+        popup(player.x, player.y - 30, 'DISCIPLINED +10s', C.green, 1.2, -14, 13);
+        player.composure = Math.min(100, player.composure + 15);
+        Audio.sfx.chime();
+      } else if (newTier === 3) {
+        popup(player.x, player.y - 30, 'ZEN STATE :: NEXT SHOT 2×', C.white, 2.0, -14, 15);
+        player.zenBonus = true;
+        player.zenLevelsHit++;
+        player.composure = 100;
+        Audio.sfx.chime();
+        spawnParticles(player.x, player.y, C.white, 30, 3, 1.0, 4);
+      }
+    }
+    // passive composure regen scales with tier
+    if (newTier >= 1) {
+      player.composure = Math.min(100, player.composure + dt * (newTier * 2));
+    }
+  }
+
+  // ---- STOP-LOSS auto-trigger ----
+  const now = performance.now();
+  player.hitTimestamps = player.hitTimestamps.filter(t => now - t < 10000);
+  if (player.hitTimestamps.length >= 3 && player.stopLossActive <= 0 && player.invuln <= 0) {
+    player.hitTimestamps = [];
+    player.stopLossActive = 2.5;
+    player.invuln = 2.5;
+    player.composure = Math.min(100, player.composure + 30);
+    popup(W/2, H/2 - 30, 'STOP-LOSS TRIGGERED', C.green, 2.2, -10, 20);
+    popup(W/2, H/2 - 6, 'auto-protection engaged', C.cyan, 2.2, -10, 11);
+    Audio.sfx.cashIn();
+    spawnParticles(player.x, player.y, C.green, 40, 4, 1.0, 4);
+    game.shake = 8;
+  }
+
+  // Move
+  let dx = 0, dy = 0;
+  if (keys['ArrowLeft']||keys['KeyA']) dx -= 1;
+  if (keys['ArrowRight']||keys['KeyD']) dx += 1;
+  if (keys['ArrowUp']||keys['KeyW']) dy -= 1;
+  if (keys['ArrowDown']||keys['KeyS']) dy += 1;
+  if (dx && dy) { dx *= 0.707; dy *= 0.707; }
+  const composureMul = 0.5 + 0.5 * (player.composure / 100);
+  // tilt jitter: when composure low, slight wobble
+  let jitter = 0;
+  if (player.composure < 40) jitter = (Math.random()-0.5) * (40 - player.composure) * 0.1;
+  const sp = player.speed * composureMul;
+  player.x = clamp(player.x + dx * sp * dt, 30, W - 30);
+  player.y = clamp(player.y + dy * sp * dt + jitter, 30, H - 30);
+
+  // Charging — inhale phase of the breath pacer charges 30% faster
+  const breathBoost = breath.isInhale() ? 1.3 : (breath.isHold() && breath.phase === 1 ? 1.15 : 1.0);
+  if (player.charging) {
+    player.charge = Math.min(1.0, player.charge + dt * 0.42 * breathBoost); // ~2.4s to full at base
+    // Tone tick every quarter
+    const ticks = [0.25, 0.5, 0.75, 1.0];
+    for (const t of ticks) {
+      if (player.charge >= t && (player._lastTick || 0) < t) {
+        Audio.sfx.chargeUp();
+        spawnParticles(player.x + 22, player.y, [C.cyan, C.cyan, C.yellow, C.orange, C.pink][Math.round(t*4)], 4, 1, 0.4, 2);
+        player._lastTick = t;
+      }
+    }
+  } else {
+    player._lastTick = 0;
+  }
+
+  // Patient flight: not firing for a while raises composure
+  if (player.recentlyFiredT <= 0 && !player.charging) {
+    player.patientFlightT += dt;
+    if (player.patientFlightT > 1) {
+      player.composure = Math.min(100, player.composure + dt * 6);
+    }
+  } else {
+    player.patientFlightT = 0;
+  }
+
+  // Cash position state — check overlap
+  player.inCash = false;
+  for (const z of cashZones) {
+    if (dist2(player.x, player.y, z.x, z.y) < z.r * z.r) {
+      player.inCash = true;
+      z.used = true;
+      player.cashHoldT += dt;
+      player.composure = Math.min(100, player.composure + dt * 35);
+      player.hp = Math.min(player.maxHp, player.hp + dt * 10);
+      player.cashTime += dt;
+      bgChart.reactCalm();
+      if (player.cashHoldT > 0.05 && Math.floor(player.cashHoldT * 10) % 5 === 0) {
+        // light chime occasionally
+      }
+      break;
+    }
+  }
+  if (!player.inCash) player.cashHoldT = 0;
+
+  // Tilt time tracking
+  if (player.composure < 30) {
+    player.tiltTime += dt;
+    player.maxTilt = Math.max(player.maxTilt, 100 - player.composure);
+  }
+
+  // Auto-tilt at 0: brief stun
+  if (player.composure <= 0 && !player.alive === false) {
+    if (!player._tiltStunT) {
+      player._tiltStunT = 2.5;
+      popup(player.x, player.y - 30, 'TILTED', C.red, 1.4, -10, 18);
+      Audio.sfx.tilt();
+      game.shake = 18;
+    }
+  }
+  if (player._tiltStunT > 0) {
+    player._tiltStunT -= dt;
+    if (player._tiltStunT <= 0) {
+      player.composure = 35;
+      popup(player.x, player.y - 30, 'COMPOSURE RECOVERED', C.cyan, 1.4, -10, 14);
+    }
+  }
+}
+
+function updatePod(dt) {
+  if (!player.pod) return;
+  const p = player.pod;
+  p.t += dt;
+  if (p.state === 'attached') {
+    // Orbit slightly behind player
+    const orbitR = 26;
+    const a = Math.sin(p.t * 2) * 0.4;
+    p.x = player.x - orbitR;
+    p.y = player.y + Math.sin(p.t * 2) * 4;
+  } else if (p.state === 'launching') {
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    p.vx *= 0.985;
+    if (p.x > W - 80) {
+      p.vx = 0; p.state = 'free';
+    }
+  } else if (p.state === 'free') {
+    // gentle bob
+    p.y += Math.sin(p.t * 3) * 0.5;
+  } else if (p.state === 'returning') {
+    const dx = (player.x - 30) - p.x;
+    const dy = player.y - p.y;
+    const len = Math.hypot(dx, dy) || 1;
+    p.x += (dx/len) * 600 * dt;
+    p.y += (dy/len) * 600 * dt;
+    if (len < 8) { p.state = 'attached'; }
+  }
+}
+
+function updateCashZones(dt) {
+  for (let i = cashZones.length-1; i >= 0; i--) {
+    const z = cashZones[i];
+    z.x += z.vx * dt;
+    z.t += dt;
+    if (z.x < -80) cashZones.splice(i, 1);
+  }
+}
+
+function updateDrops(dt) {
+  for (let i = drops.length-1; i >= 0; i--) {
+    const d = drops[i];
+    d.x += d.vx * dt;
+    d.y += d.vy * dt;
+    d.age += dt;
+    if (d.x < -30 || d.age > d.life) drops.splice(i, 1);
+  }
+}
+
+function updateEnemies(dt) {
+  for (let i = enemies.length-1; i >= 0; i--) {
+    const e = enemies[i];
+    e.t += dt;
+    e.flashT = Math.max(0, e.flashT - dt);
+
+    // Movement
+    if (e.pattern === 'sine') {
+      e.x += e.vx * dt;
+      e.y = e.baseY + Math.sin(e.t * 3) * e.amp;
+    } else if (e.pattern === 'dive') {
+      e.x += e.vx * dt;
+      e.y += e.vy * dt + (player.y - e.y) * dt * 0.3;
+    } else {
+      e.x += e.vx * dt; e.y += e.vy * dt;
+    }
+    // Pod orbital follows enemies that pass through
+
+    // Firing
+    e.fireCool -= dt;
+    if (e.fireCool <= 0) {
+      if (e.type === 'dump') { enemyBurst(e, 5, 0.4); e.fireCool = 2.2; }
+      else if (e.type === 'pump') {
+        for (let k = 0; k < 8; k++) {
+          const a = Math.PI + (k / 8) * Math.PI * 2 + e.t * 1.5;
+          eBullets.push({ x: e.x, y: e.y, vx: Math.cos(a)*150, vy: Math.sin(a)*150, color: C.green, life: 4, age: 0, size: 4 });
+        }
+        e.fireCool = 1.8;
+      }
+      else if (e.type === 'panic') { enemyShoot(e, true); e.fireCool = 1.4; }
+      else if (e.type === 'bag') { enemyBurst(e, 9, 1.2); e.fireCool = 2.6; }
+      else e.fireCool = 2;
+    }
+
+    // Despawn at left — handle FOMO miss
+    if (e.x < -40) {
+      const T = ETYPES[e.type];
+      if (T.tiltOnMiss && e.type !== 'lure') {
+        player.composure = Math.max(0, player.composure - T.tiltOnMiss);
+        if (e.type === 'fomo') {
+          popup(60, player.y - 30, 'FOMO', C.red, 1.0, -10, 13);
+        }
+        player.enemiesMissed++;
+      }
+      enemies.splice(i, 1);
+    }
+  }
+}
+
+function collisions() {
+  // Player bullets vs enemies
+  for (let i = bullets.length-1; i >= 0; i--) {
+    const b = bullets[i];
+    let dead = false;
+    // vs enemies
+    for (let j = enemies.length-1; j >= 0; j--) {
+      const e = enemies[j];
+      if (Math.abs(b.x - e.x) < e.w/2 + 6 && Math.abs(b.y - e.y) < e.h/2 + 4) {
+        e.hp -= b.dmg;
+        e.flashT = 0.08;
+        b.hits++;
+        spawnParticles(b.x, b.y, b.color, 3, 1.4, 0.3, 2);
+        if (e.hp <= 0) {
+          const T = ETYPES[e.type];
+          const earned = T.score + Math.max(0, b.level - 1) * 30;
+          game.score += earned;
+          player.enemiesKilled++;
+          popup(e.x, e.y - 16, '+' + earned, b.level >= 2 ? C.yellow : C.cyan, 0.8);
+          spawnParticles(e.x, e.y, T.color, 14, 3, 0.7, 3);
+          Audio.sfx.explode();
+          bgChart.reactKill();
+          enemies.splice(j, 1);
+        } else {
+          Audio.sfx.hit();
+        }
+        if (b.hits > b.pierce) { dead = true; break; }
+      }
+    }
+    // vs boss
+    if (!dead && boss.active && boss.ref) {
+      const bo = boss.ref;
+      if (Math.abs(b.x - bo.x) < bo.w/2 && Math.abs(b.y - bo.y) < bo.h/2) {
+        bo.hp -= b.dmg;
+        bo.flashT = 0.06;
+        spawnParticles(b.x, b.y, C.pink, 3, 1.4, 0.3, 2);
+        b.hits++;
+        if (b.hits > b.pierce) dead = true;
+      }
+    }
+    // vs lure drops — exploding bait
+    if (!dead) {
+      for (let j = drops.length-1; j >= 0; j--) {
+        const d = drops[j];
+        if (d.fakePower && Math.abs(b.x - d.x) < 18 && Math.abs(b.y - d.y) < 18) {
+          // explode!
+          spawnParticles(d.x, d.y, C.red, 20, 4, 0.9, 4);
+          for (let k = 0; k < 8; k++) {
+            const a = (k / 8) * Math.PI * 2;
+            eBullets.push({ x: d.x, y: d.y, vx: Math.cos(a)*200, vy: Math.sin(a)*200, color: C.red, life: 2.5, age: 0, size: 5 });
+          }
+          Audio.sfx.explode();
+          player.composure = Math.max(0, player.composure - 12);
+          popup(d.x, d.y - 20, 'LURE!', C.red, 1.2, -10, 14);
+          drops.splice(j, 1);
+          dead = true; break;
+        }
+      }
+    }
+    if (dead) bullets.splice(i, 1);
+  }
+
+  // Pod absorbs enemy bullets when free or attached
+  if (player.pod && player.pod.state !== 'returning') {
+    for (let i = eBullets.length-1; i >= 0; i--) {
+      const b = eBullets[i];
+      if (Math.abs(b.x - player.pod.x) < 16 && Math.abs(b.y - player.pod.y) < 16) {
+        eBullets.splice(i, 1);
+        spawnParticles(b.x, b.y, C.orange, 4, 1.5, 0.3, 2);
+      }
+    }
+    // Pod can also damage enemies on contact
+    if (player.pod.state === 'free' || player.pod.state === 'launching') {
+      for (let j = enemies.length-1; j >= 0; j--) {
+        const e = enemies[j];
+        if (Math.abs(player.pod.x - e.x) < e.w/2 + 12 && Math.abs(player.pod.y - e.y) < e.h/2 + 12) {
+          e.hp -= 2 * 1/60; // gentle DOT contact
+          e.flashT = 0.04;
+        }
+      }
+    }
+  }
+
+  // Enemy bullets vs player
+  if (player.alive && player.invuln <= 0 && !player.inCash) {
+    for (let i = eBullets.length-1; i >= 0; i--) {
+      const b = eBullets[i];
+      if (Math.abs(b.x - player.x) < 12 && Math.abs(b.y - player.y) < 10) {
+        eBullets.splice(i, 1);
+        playerTakeHit(8);
+        break;
+      }
+    }
+    // enemy bodies vs player
+    for (const e of enemies) {
+      if (Math.abs(e.x - player.x) < e.w/2 + 6 && Math.abs(e.y - player.y) < e.h/2 + 4) {
+        playerTakeHit(15);
+        spawnParticles(e.x, e.y, ETYPES[e.type].color, 10, 2, 0.6, 3);
+        enemies.splice(enemies.indexOf(e), 1);
+        break;
+      }
+    }
+    // boss body
+    if (boss.active && boss.ref) {
+      const bo = boss.ref;
+      if (Math.abs(bo.x - player.x) < bo.w/2 + 4 && Math.abs(bo.y - player.y) < bo.h/2 + 4) {
+        playerTakeHit(20);
+      }
+    }
+  }
+}
+
+function playerTakeHit(dmg) {
+  if (player.stopLossActive > 0 || player.invuln > 0) return;
+  player.hp -= dmg;
+  player.composure = Math.max(0, player.composure - dmg * 0.8);
+  player.invuln = 1.2;
+  player.hitsTaken++;
+  player.hitTimestamps.push(performance.now());
+  spawnParticles(player.x, player.y, C.red, 14, 3, 0.6, 3);
+  Audio.sfx.playerHit();
+  game.shake = 14;
+  bgChart.reactHit();
+  // also empty charge
+  player.charge = 0; player.charging = false;
+}
+
+// ---------- RENDER ----------
+function render() {
+  ctx.fillStyle = C.bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // shake
+  let sx = 0, sy = 0;
+  if (game.shake > 0) { sx = rand(-1,1)*game.shake*0.3; sy = rand(-1,1)*game.shake*0.3; }
+  ctx.save();
+  ctx.translate(sx, sy);
+
+  // Tilt: red wash overlay grows with low composure
+  drawStars();
+  bgChart.draw();
+
+  if (game.state === 'TITLE') {
+    drawTitle();
+    ctx.restore();
+    return;
+  }
+
+  // Risk-off vignette (cool blue overlay)
+  if (player.riskOff) drawRiskOffOverlay();
+
+  // Cash zones
+  drawCashZones();
+  // Drops (lures)
+  drawDrops();
+  // Pod
+  drawPod();
+  // Enemies
+  for (const e of enemies) drawEnemy(e);
+  // Boss
+  if (boss.active && boss.ref) bossDraw();
+  // Bullets (player)
+  for (const b of bullets) drawPlayerBullet(b);
+  // Bullets (enemy)
+  for (const b of eBullets) drawEnemyBullet(b);
+  // Player
+  if (player.alive) drawPlayer();
+  // particles
+  drawParticles();
+  // popups
+  drawPopups();
+  // mantras (subtle ambient text)
+  mantra.draw();
+
+  // Tilt overlay
+  drawTiltOverlay();
+
+  ctx.restore();
+
+  // HUD
+  drawHUD();
+  // Breathing pacer is part of the always-on UI
+  drawBreathPacer();
+
+  if (game.state === 'OUTRO') drawOutro();
+  if (game.state === 'GAME_OVER') drawGameOver();
+  if (game.paused && (game.state === 'PLAY' || game.state === 'BOSS')) drawPaused();
+}
+
+function drawTitle() {
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.fillRect(0, 60, W, H-90);
+  drawText('DELTA-TYPE', W/2, 90, { size: 48, color: C.cyan, glow: 18, align:'center' });
+  drawText('THE PATIENT TRADER', W/2, 142, { size: 14, color: C.pink, glow: 8, align:'center' });
+  drawText('A TRADING PSYCHOLOGY GAME', W/2, 168, { size: 10, color: C.yellow, glow: 4, align:'center' });
+
+  // Pulsing prompt
+  const pulse = (Math.sin(performance.now()/300)+1)/2;
+  ctx.globalAlpha = 0.4 + 0.6 * pulse;
+  drawText('PRESS SPACE TO BEGIN', W/2, 215, { size: 14, color: C.green, glow: 8, align:'center' });
+  ctx.globalAlpha = 1;
+
+  // The doctrine
+  drawText('THE DOCTRINE', W/2, 260, { size: 11, color: C.pink, glow: 6, align:'center' });
+  const lines = [
+    ['HOLD FIRE TO CHARGE',  'spam shots tilt you; patience is power'],
+    ['DON\'T FIRE = STREAK',  '15s of restraint enters ZEN STATE — 2× next shot'],
+    ['ENTER CASH ZONES',     'sometimes the best trade is no trade'],
+    ['SHIFT = RISK OFF',     'time slows, you become hard to hit; spend it wisely'],
+    ['SYNC WITH THE PACER',  'inhale charges faster — breathe with the orb'],
+    ['DEPLOY YOUR PLAN POD', 'a plan absorbs market noise — Q to send it'],
+    ['STOP-LOSS AUTO-TRIGGER','3 hits in 10s = automatic safety net'],
+  ];
+  lines.forEach((l, i) => {
+    const y = 280 + i*20;
+    drawText('▸ ' + l[0], W/2 - 240, y, { size: 11, color: C.cyan, glow: 4, align:'left' });
+    drawText(l[1], W/2 + 30, y + 2, { size: 9, color: '#aab', align:'left' });
+  });
+  drawText('© 2026 NEON FINANCE INC.', W/2, H - 60, { size: 8, color: '#446', align:'center' });
+  drawText('HI-SCORE: $' + game.hiScore.toLocaleString(), W/2, H - 42, { size: 10, color: C.pink, glow: 4, align:'center' });
+}
+
+// Persistent breathing pacer — small orb in top-center of HUD
+function drawBreathPacer() {
+  const cx = W/2;
+  const cy = 60;
+  const op = breath.openness();
+  const phase = breath.phase;
+  const color = breath.colors[phase];
+  const label = breath.labels[phase];
+  // outer guide
+  ctx.save();
+  ctx.globalAlpha = 0.35;
+  ctx.strokeStyle = C.cyan;
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(cx, cy, 14, 0, Math.PI*2); ctx.stroke();
+  // breath orb
+  ctx.globalAlpha = 0.85;
+  const r = 4 + op * 10;
+  ctx.fillStyle = color;
+  ctx.shadowColor = color; ctx.shadowBlur = 12;
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.fill();
+  // tiny label below
+  ctx.shadowBlur = 0;
+  ctx.globalAlpha = 0.8;
+  drawText(label, cx, cy + 18, { size: 7, color, align: 'center' });
+  ctx.restore();
+  // Faint full-screen border pulse synced to inhale (very subtle)
+  if (breath.isInhale()) {
+    ctx.save();
+    ctx.globalAlpha = 0.08 * op;
+    ctx.strokeStyle = C.cyan;
+    ctx.lineWidth = 6;
+    ctx.strokeRect(3, 3, W - 6, H - 6);
+    ctx.restore();
+  }
+}
+
+// Risk-off cool-blue overlay
+function drawRiskOffOverlay() {
+  ctx.save();
+  ctx.fillStyle = 'rgba(58,169,255,0.10)';
+  ctx.fillRect(0, 0, W, H);
+  // vignette
+  const g = ctx.createRadialGradient(player.x, player.y, 40, player.x, player.y, Math.max(W,H)*0.7);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(1, 'rgba(58,169,255,0.25)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  // "RISK OFF" tag
+  drawText('▸ RISK OFF ◂', player.x, player.y - 36, { size: 10, color: C.blue, glow: 8, align: 'center' });
+  ctx.restore();
+}
+
+function drawCashZones() {
+  for (const z of cashZones) {
+    ctx.save();
+    ctx.translate(z.x, z.y);
+    const pulse = (Math.sin(z.t * 3) + 1)/2;
+    // outer ring
+    ctx.strokeStyle = C.green;
+    ctx.shadowColor = C.green; ctx.shadowBlur = 14;
+    ctx.lineWidth = 2;
+    ctx.globalAlpha = 0.5 + 0.5 * pulse;
+    ctx.beginPath(); ctx.arc(0, 0, z.r, 0, Math.PI*2); ctx.stroke();
+    ctx.globalAlpha = 0.25;
+    ctx.beginPath(); ctx.arc(0, 0, z.r - 8 - pulse*6, 0, Math.PI*2); ctx.stroke();
+    ctx.globalAlpha = 1;
+    // center icon
+    ctx.fillStyle = C.green;
+    ctx.font = "bold 22px 'Courier New', monospace";
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('$', 0, 1);
+    ctx.font = "bold 9px 'Courier New', monospace";
+    ctx.fillStyle = C.cyan;
+    ctx.fillText('CASH', 0, 22);
+    ctx.shadowBlur = 0;
+    ctx.restore();
+  }
+}
+
+function drawDrops() {
+  for (const d of drops) {
+    ctx.save();
+    ctx.translate(d.x, d.y);
+    const flicker = (Math.sin(d.age * 12) + 1)/2;
+    // Looks like a power-up coin
+    ctx.shadowColor = C.yellow; ctx.shadowBlur = 14;
+    ctx.strokeStyle = C.yellow; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI*2); ctx.stroke();
+    ctx.fillStyle = `rgba(255,242,0,${0.4 + 0.5*flicker})`;
+    ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI*2); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#000';
+    ctx.font = "bold 11px 'Courier New', monospace";
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('$', 0, 1);
+    ctx.restore();
+  }
+}
+
+function drawPod() {
+  if (!player.pod) return;
+  const p = player.pod;
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.shadowColor = C.orange; ctx.shadowBlur = 12;
+  ctx.strokeStyle = C.orange; ctx.lineWidth = 2;
+  // hex pod
+  const r = 10;
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = i / 6 * Math.PI * 2 + p.t * 1.2;
+    const x = Math.cos(a) * r, y = Math.sin(a) * r;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,140,0,0.3)';
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  // inner mark
+  ctx.fillStyle = C.yellow;
+  ctx.font = "bold 9px 'Courier New', monospace";
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('P', 0, 1);
+  ctx.restore();
+}
+
+function drawPlayer() {
+  ctx.save();
+  ctx.translate(player.x, player.y);
+  // Stop-loss green aura
+  if (player.stopLossActive > 0) {
+    ctx.save();
+    ctx.shadowColor = C.green; ctx.shadowBlur = 20;
+    ctx.strokeStyle = C.green; ctx.lineWidth = 2;
+    ctx.globalAlpha = 0.6 + 0.4 * Math.sin(performance.now() * 0.02);
+    ctx.beginPath(); ctx.arc(0, 0, 22 + Math.sin(performance.now()*0.012)*3, 0, Math.PI*2); ctx.stroke();
+    ctx.restore();
+  }
+  // Restraint streak glow rings
+  if (player.restraintTier > 0 && !player.charging) {
+    const tierColors = ['', C.cyan, C.green, C.white];
+    const c = tierColors[player.restraintTier];
+    ctx.save();
+    ctx.strokeStyle = c; ctx.shadowColor = c; ctx.shadowBlur = 14;
+    ctx.globalAlpha = 0.4 + 0.4 * (Math.sin(performance.now()*0.005) + 1)/2;
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < player.restraintTier; i++) {
+      ctx.beginPath();
+      ctx.arc(0, 0, 18 + i*5 + Math.sin(performance.now()*0.003 + i)*1.5, 0, Math.PI*2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // Zen bonus: a brilliant white halo
+  if (player.zenBonus) {
+    ctx.save();
+    ctx.strokeStyle = C.white; ctx.shadowColor = C.white; ctx.shadowBlur = 24;
+    ctx.lineWidth = 2;
+    ctx.globalAlpha = 0.7 + 0.3 * Math.sin(performance.now()*0.015);
+    ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI*2); ctx.stroke();
+    ctx.restore();
+  }
+  // Risk-off translucency
+  if (player.riskOff) ctx.globalAlpha = 0.55;
+  const blink = player.invuln > 0 && Math.floor(performance.now()/80) % 2 === 0;
+  if (!blink) {
+    // ship body — sleek wedge facing right
+    ctx.shadowColor = C.cyan; ctx.shadowBlur = 12;
+    ctx.fillStyle = C.cyan;
+    ctx.beginPath();
+    ctx.moveTo(18, 0);
+    ctx.lineTo(-12, -10);
+    ctx.lineTo(-6, 0);
+    ctx.lineTo(-12, 10);
+    ctx.closePath();
+    ctx.fill();
+    // accent wings
+    ctx.shadowColor = C.pink; ctx.shadowBlur = 8;
+    ctx.fillStyle = C.pink;
+    ctx.fillRect(-8, -12, 6, 4);
+    ctx.fillRect(-8, 8, 6, 4);
+    // cockpit
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = C.yellow;
+    ctx.fillRect(2, -3, 8, 6);
+    // thruster
+    ctx.fillStyle = C.orange;
+    const tt = performance.now()/30;
+    ctx.fillRect(-14, -3, 4 + Math.sin(tt)*1, 6);
+    // charge halo
+    if (player.charging || player.charge > 0) {
+      const c = player.charge;
+      const colors = ['#00f0ff','#39ff14','#fff200','#ff8c00','#ff2e88'];
+      const lvl = c >= 1.0 ? 4 : c >= 0.75 ? 3 : c >= 0.5 ? 2 : c >= 0.25 ? 1 : 0;
+      ctx.shadowColor = colors[lvl]; ctx.shadowBlur = 20;
+      ctx.strokeStyle = colors[lvl];
+      ctx.lineWidth = 2;
+      ctx.globalAlpha = 0.7;
+      const r = 16 + c * 14;
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI*2); ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.shadowBlur = 0;
+      // little orbiting particles
+      const N = 4 + lvl*2;
+      ctx.fillStyle = colors[lvl];
+      for (let i = 0; i < N; i++) {
+        const a = (performance.now()/200) + (i / N) * Math.PI * 2;
+        ctx.fillRect(Math.cos(a)*r - 1.5, Math.sin(a)*r - 1.5, 3, 3);
+      }
+    }
+  }
+  ctx.restore();
+}
+
+function drawPlayerBullet(b) {
+  ctx.save();
+  ctx.shadowColor = b.color; ctx.shadowBlur = 14;
+  ctx.fillStyle = b.color;
+  ctx.fillRect(b.x - b.w/2, b.y - b.h/2, b.w, b.h);
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(b.x - b.w/2, b.y - b.h/4, b.w, b.h/2);
+  ctx.restore();
+}
+function drawEnemyBullet(b) {
+  ctx.save();
+  ctx.shadowColor = b.color; ctx.shadowBlur = 12;
+  ctx.fillStyle = b.color;
+  ctx.beginPath(); ctx.arc(b.x, b.y, b.size, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(b.x, b.y, Math.max(1, b.size*0.4), 0, Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+function drawEnemy(e) {
+  ctx.save();
+  ctx.translate(e.x, e.y);
+  const T = ETYPES[e.type];
+  const flash = e.flashT > 0;
+  const col = flash ? C.white : T.color;
+  // candle silhouette
+  ctx.shadowColor = col; ctx.shadowBlur = 10;
+  ctx.strokeStyle = col; ctx.lineWidth = 2;
+  // wick
+  ctx.beginPath();
+  ctx.moveTo(0, -e.h/2); ctx.lineTo(0, e.h/2);
+  ctx.stroke();
+  // body
+  const bw = e.w * 0.7;
+  const bh = e.h * 0.6;
+  ctx.fillStyle = col;
+  ctx.fillRect(-bw/2, -bh/2, bw, bh);
+  ctx.shadowBlur = 0;
+  // face hint
+  ctx.fillStyle = '#000';
+  ctx.fillRect(-bw/4 - 1, -bh/4 - 1, 3, 3);
+  ctx.fillRect( bw/4 - 2, -bh/4 - 1, 3, 3);
+  if (e.type === 'fomo') {
+    // dollar sign
+    ctx.fillStyle = '#000';
+    ctx.font = "bold 10px 'Courier New', monospace";
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('$', 0, 4);
+  } else if (e.type === 'bag') {
+    // HP pips
+    ctx.fillStyle = C.yellow;
+    const segs = Math.ceil(e.hp / 3);
+    for (let i = 0; i < segs; i++) ctx.fillRect(-bw/2 + 2 + i*4, -bh/2 + 2, 2, 2);
+  }
+  ctx.restore();
+}
+
+// ---------- TILT VISUAL ----------
+function drawTiltOverlay() {
+  const tilt = 1 - player.composure / 100;
+  if (tilt <= 0.3) return;
+  const a = (tilt - 0.3) / 0.7;
+  ctx.save();
+  ctx.fillStyle = `rgba(255,45,58,${0.06 + 0.18 * a})`;
+  ctx.fillRect(0, 0, W, H);
+  // vignette
+  const g = ctx.createRadialGradient(W/2, H/2, Math.min(W,H)*0.25, W/2, H/2, Math.max(W,H)*0.7);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(1, `rgba(255,45,58,${0.25 * a})`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+}
+
+// ---------- HUD ----------
+function drawHUD() {
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.fillRect(0, 0, W, 42);
+  ctx.strokeStyle = 'rgba(0,240,255,0.35)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, 42); ctx.lineTo(W, 42); ctx.stroke();
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.fillRect(0, H - 32, W, 32);
+  ctx.beginPath(); ctx.moveTo(0, H - 32); ctx.lineTo(W, H - 32); ctx.stroke();
+  ctx.restore();
+
+  // Score
+  drawText('SCORE', 10, 6, { size: 8, color: C.cyan, glow: 4 });
+  drawText('$' + game.score.toLocaleString(), 10, 18, { size: 16, color: C.yellow, glow: 6 });
+
+  drawText('HI-SCORE', W - 10, 6, { size: 8, color: C.pink, glow: 4, align:'right' });
+  drawText('$' + game.hiScore.toLocaleString(), W - 10, 18, { size: 16, color: C.pink, glow: 6, align:'right' });
+
+  // Meters in center top
+  // HP
+  const cx = W/2;
+  drawMeter('HP', cx - 230, 8, 180, 8, player.hp / player.maxHp, C.green, C.red);
+  // Composure
+  drawMeter('COMPOSURE', cx + 50, 8, 180, 8, player.composure / 100,
+    player.composure > 60 ? C.cyan : player.composure > 30 ? C.yellow : C.red, C.dim);
+
+  // Charge bar near player
+  drawChargeBar();
+
+  // Bottom strip
+  drawText('TIME ' + (game.t).toFixed(1) + 's', 10, H - 22, { size: 9, color: C.cyan, glow: 3 });
+
+  // Risk-Off fuel meter — bottom left, next to time
+  const rx = 96, ry = H - 22;
+  drawText('RISK-OFF', rx, ry, { size: 8, color: C.blue, glow: 3 });
+  ctx.save();
+  ctx.fillStyle = '#021';
+  ctx.fillRect(rx + 50, ry + 1, 80, 8);
+  ctx.fillStyle = player.riskOff ? C.cyan : C.blue;
+  ctx.shadowColor = C.blue; ctx.shadowBlur = 6;
+  ctx.fillRect(rx + 50, ry + 1, 80 * player.riskOffMeter, 8);
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = C.blue; ctx.lineWidth = 1;
+  ctx.strokeRect(rx + 50, ry + 1, 80, 8);
+  ctx.restore();
+
+  // Restraint streak — show timer when > 2s
+  if (player.restraintT > 2 && !player.charging) {
+    const tier = player.restraintTier;
+    const labels = ['', 'RESTRAINT', 'DISCIPLINED', 'ZEN STATE'];
+    const cols = [C.cyan, C.cyan, C.green, C.white];
+    const lab = labels[tier];
+    const col = cols[tier];
+    drawText(`${lab} ${player.restraintT.toFixed(1)}s`, W/2, H - 22, { size: 11, color: col, glow: 6, align:'center' });
+  } else {
+    // Status hints
+    let hint = '';
+    if (player.composure < 30) hint = 'TILTED — HEAD TO CASH';
+    else if (player.composure < 60) hint = 'EMOTIONAL — BREATHE';
+    else if (player.inCash) hint = 'IN CASH POSITION';
+    else if (player.charging && player.charge > 0.75) hint = 'FULL CONVICTION';
+    if (hint) {
+      const col = hint === 'TILTED — HEAD TO CASH' ? C.red :
+                  hint === 'EMOTIONAL — BREATHE' ? C.orange :
+                  hint === 'IN CASH POSITION' ? C.green :
+                  hint === 'FULL CONVICTION' ? C.pink : C.cyan;
+      drawText(hint, W/2, H - 22, { size: 11, color: col, glow: 6, align:'center' });
+    }
+  }
+  // Pod state
+  if (player.pod) {
+    const pcol = player.pod.state === 'attached' ? C.orange : C.yellow;
+    drawText('PLAN: ' + player.pod.state.toUpperCase(), W - 10, H - 22, { size: 9, color: pcol, glow: 3, align:'right' });
+  }
+}
+
+function drawHUDLight() {
+  // Minimal HUD during breathing
+  drawText('SCORE $' + game.score.toLocaleString(), 10, 10, { size: 12, color: C.yellow, glow: 4 });
+}
+
+function drawMeter(label, x, y, w, h, frac, fill, bg) {
+  ctx.save();
+  ctx.fillStyle = bg || '#220';
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = fill;
+  ctx.shadowColor = fill; ctx.shadowBlur = 8;
+  ctx.fillRect(x, y, w * clamp(frac, 0, 1), h);
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = C.cyan; ctx.lineWidth = 1;
+  ctx.strokeRect(x, y, w, h);
+  drawText(label, x, y + h + 2, { size: 8, color: C.cyan, glow: 3 });
+  drawText(Math.round(frac*100) + '%', x + w, y + h + 2, { size: 8, color: fill, glow: 3, align: 'right' });
+  ctx.restore();
+}
+
+function drawChargeBar() {
+  if (player.charge <= 0 && !player.charging) return;
+  const x = player.x - 24;
+  const y = player.y + 22;
+  const w = 48, h = 4;
+  const c = player.charge;
+  const colors = ['#00f0ff','#39ff14','#fff200','#ff8c00','#ff2e88'];
+  const lvl = c >= 1.0 ? 4 : c >= 0.75 ? 3 : c >= 0.5 ? 2 : c >= 0.25 ? 1 : 0;
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,0.6)';
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = colors[lvl];
+  ctx.shadowColor = colors[lvl]; ctx.shadowBlur = 8;
+  ctx.fillRect(x, y, w * c, h);
+  ctx.shadowBlur = 0;
+  // ticks
+  ctx.fillStyle = 'rgba(255,255,255,0.3)';
+  for (let i = 1; i < 4; i++) ctx.fillRect(x + (w * i/4) - 0.5, y, 1, h);
+  ctx.restore();
+}
+
+function drawOutro() {
+  ctx.fillStyle = 'rgba(0,0,0,0.7)';
+  ctx.fillRect(0, 0, W, H);
+
+  drawText('MR. FOMO :: DEFEATED', W/2, 70, { size: 26, color: C.pink, glow: 12, align:'center' });
+  drawText('PSYCHOLOGICAL DEBRIEF', W/2, 110, { size: 11, color: C.yellow, glow: 6, align:'center' });
+
+  const stats = computeProfile();
+  const y0 = 145;
+  const items = [
+    ['PATIENCE',   `${stats.patience}%`,    'charged-shot ratio',     stats.patience >= 70 ? C.green : stats.patience >= 40 ? C.yellow : C.red],
+    ['DISCIPLINE', `${stats.discipline.toFixed(1)}s`, 'time in cash positions',    stats.discipline >= 8 ? C.green : stats.discipline >= 4 ? C.yellow : C.red],
+    ['COMPOSURE',  `${stats.avgComposure}%`,'avg emotional state',    stats.avgComposure >= 70 ? C.green : stats.avgComposure >= 40 ? C.yellow : C.red],
+    ['ZEN STATES', `${stats.zenStates}`,    '15-sec restraint streaks',stats.zenStates >= 3 ? C.green : stats.zenStates >= 1 ? C.yellow : C.red],
+    ['FOMO MISS',  `${stats.fomoMissed}`,   'opportunities chased ',  stats.fomoMissed <= 2 ? C.green : stats.fomoMissed <= 5 ? C.yellow : C.red],
+    ['HITS TAKEN', `${stats.hitsTaken}`,    'damage absorbed',        stats.hitsTaken <= 3 ? C.green : stats.hitsTaken <= 6 ? C.yellow : C.red],
+  ];
+  items.forEach((it, i) => {
+    const y = y0 + i*26;
+    drawText(it[0],  W/2 - 220, y, { size: 12, color: C.cyan, glow: 4 });
+    drawText(it[1],  W/2 - 30,  y, { size: 14, color: it[3], glow: 6, align:'right' });
+    drawText(it[2],  W/2 + 20,  y+2, { size: 9, color: '#aab' });
+  });
+
+  const py = y0 + 6*26 + 8;
+  drawText('YOUR TRADER PROFILE', W/2, py, { size: 11, color: C.yellow, glow: 6, align:'center' });
+  drawText(stats.profile, W/2, py + 22, { size: 22, color: stats.profileColor, glow: 12, align:'center' });
+  drawText(stats.profileSub, W/2, py + 50, { size: 10, color: '#bbd', align:'center' });
+
+  drawText('FINAL SCORE: $' + game.score.toLocaleString(), W/2, H - 70, { size: 14, color: C.yellow, glow: 6, align:'center' });
+
+  if ((game.endT || 0) > 1.5) {
+    const pulse = (Math.sin(performance.now()/300)+1)/2;
+    ctx.globalAlpha = 0.4 + 0.6 * pulse;
+    drawText('PRESS SPACE TO RETURN', W/2, H - 38, { size: 10, color: C.green, glow: 4, align:'center' });
+    ctx.globalAlpha = 1;
+  }
+}
+
+function drawGameOver() {
+  ctx.fillStyle = 'rgba(0,0,0,0.7)';
+  ctx.fillRect(0, 0, W, H);
+  drawText('LIQUIDATED', W/2, H/2 - 80, { size: 36, color: C.red, glow: 16, align:'center' });
+  drawText('THE MARKET TOOK MORE THAN YOU GAVE IT', W/2, H/2 - 36, { size: 12, color: C.pink, glow: 6, align:'center' });
+  drawText('TRY AGAIN. PATIENCE IS A SKILL.', W/2, H/2 - 14, { size: 11, color: C.cyan, glow: 4, align:'center' });
+
+  const stats = computeProfile();
+  drawText('SCORE $' + game.score.toLocaleString(), W/2, H/2 + 30, { size: 16, color: C.yellow, glow: 6, align:'center' });
+  drawText('PROFILE: ' + stats.profile, W/2, H/2 + 60, { size: 14, color: stats.profileColor, glow: 6, align:'center' });
+
+  if ((game.endT || 0) > 1.5) {
+    const pulse = (Math.sin(performance.now()/300)+1)/2;
+    ctx.globalAlpha = 0.4 + 0.6 * pulse;
+    drawText('PRESS SPACE TO RETRY', W/2, H/2 + 100, { size: 10, color: C.green, glow: 4, align:'center' });
+    ctx.globalAlpha = 1;
+  }
+}
+
+function drawPaused() {
+  ctx.fillStyle = 'rgba(0,0,0,0.65)';
+  ctx.fillRect(0, 0, W, H);
+  drawText('MARKET CLOSED', W/2, H/2 - 8, { size: 26, color: C.cyan, glow: 12, align:'center' });
+  drawText('PRESS P TO RESUME TRADING', W/2, H/2 + 22, { size: 10, color: C.yellow, glow: 4, align:'center' });
+}
+
+function computeProfile() {
+  const total = Math.max(1, player.shotsTotal);
+  const patience = Math.round((player.shotsCharged / total) * 100);
+  const avgComp = Math.max(0, Math.round(100 - player.maxTilt * 0.6));
+  const cashSec = player.cashTime;
+  const fomoMissed = player.enemiesMissed;
+  const hits = player.hitsTaken;
+
+  let profile, profileColor, profileSub;
+  // Decision tree on stats
+  if (hits <= 2 && patience >= 70 && cashSec >= 6 && avgComp >= 80) {
+    profile = 'ZEN MASTER';
+    profileColor = C.cyan;
+    profileSub = 'Cold-blooded patience. You trade like a monk.';
+  } else if (patience >= 65 && cashSec >= 5) {
+    profile = 'DISCIPLINED';
+    profileColor = C.green;
+    profileSub = 'You follow your plan. Sustainable edge.';
+  } else if (patience < 35 && fomoMissed > 4) {
+    profile = 'FOMO TRADER';
+    profileColor = C.red;
+    profileSub = 'Chasing gold. Most pumps are traps.';
+  } else if (patience < 35 && hits >= 5) {
+    profile = 'REVENGE TRADER';
+    profileColor = C.red;
+    profileSub = 'Spamming the entry. Tilt compounds.';
+  } else if (hits >= 6) {
+    profile = 'OVEREXPOSED';
+    profileColor = C.orange;
+    profileSub = 'Position size > risk tolerance. Smaller next time.';
+  } else if (cashSec < 2 && patience < 55) {
+    profile = 'IMPULSIVE';
+    profileColor = C.orange;
+    profileSub = 'Always in a trade. The pause is the edge.';
+  } else if (patience >= 50) {
+    profile = 'EMERGING TRADER';
+    profileColor = C.yellow;
+    profileSub = 'Solid form. Build the cash-position habit.';
+  } else {
+    profile = 'PAPER HANDS';
+    profileColor = C.pink;
+    profileSub = 'Both fearful and impatient. Slow down.';
+  }
+  return { patience, discipline: cashSec, avgComposure: avgComp, fomoMissed, hitsTaken: hits, zenStates: player.zenLevelsHit, profile, profileColor, profileSub };
+}
+
+// ---------- BOOT ----------
+bgChart.init();
+game.state = 'TITLE';
+requestAnimationFrame(frame);
+
+addEventListener('blur', () => { if (game.state === 'PLAY' || game.state === 'BOSS') game.paused = true; });
+
+</script>
+</body>
+</html>

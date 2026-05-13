@@ -2,45 +2,36 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>GALAXIA CLASSIC :: CANDLE HUNTER</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEON FINANCE :: ARCADE</title>
 <style>
   :root {
-    --neon-pink: #ff2e88;
-    --neon-cyan: #00f0ff;
-    --neon-green: #39ff14;
-    --neon-red:  #ff2d3a;
-    --neon-yellow:#fff200;
-    --neon-purple:#b537f2;
-    --neon-orange:#ff8c00;
-    --bg-deep:   #050008;
-    --bg-mid:    #0a0014;
+    --pink: #ff2e88;
+    --cyan: #00f0ff;
+    --green: #39ff14;
+    --yellow: #fff200;
+    --orange: #ff8c00;
+    --purple: #b537f2;
+    --blue: #3aa9ff;
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body {
-    width: 100%; height: 100%; overflow: hidden;
-    background: radial-gradient(ellipse at center, #0a0014 0%, #050008 60%, #000 100%);
+    width: 100%; min-height: 100%;
+    background:
+      radial-gradient(ellipse at top, #1a0a25 0%, transparent 60%),
+      radial-gradient(ellipse at bottom, #0a0014 0%, transparent 60%),
+      #050008;
     font-family: 'Courier New', monospace;
-    color: var(--neon-cyan);
+    color: var(--cyan);
     user-select: none;
-    -webkit-user-select: none;
   }
-  body {
-    display: flex; align-items: center; justify-content: center;
-    min-height: 100vh; padding: 8px;
-  }
-  /* CRT scanline overlay across whole page for vibe */
+  body { display: flex; align-items: center; justify-content: center; padding: 20px; min-height: 100vh; }
   body::before {
     content: ''; position: fixed; inset: 0;
     background: repeating-linear-gradient(
-      0deg,
-      rgba(0,0,0,0) 0px,
-      rgba(0,0,0,0) 2px,
-      rgba(0,0,0,0.18) 3px,
-      rgba(0,0,0,0) 4px
-    );
-    pointer-events: none; z-index: 9999;
-    mix-blend-mode: multiply;
+      0deg, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 2px,
+      rgba(0,0,0,0.18) 3px, rgba(0,0,0,0) 4px);
+    pointer-events: none; z-index: 9999; mix-blend-mode: multiply;
   }
   body::after {
     content: ''; position: fixed; inset: 0;
@@ -50,2061 +41,325 @@
 
   .cabinet {
     position: relative;
-    border: 3px solid var(--neon-pink);
+    border: 3px solid var(--pink);
     border-radius: 14px;
     box-shadow:
       0 0 30px rgba(255,46,136,0.55),
-      inset 0 0 30px rgba(255,46,136,0.15);
+      inset 0 0 30px rgba(255,46,136,0.10);
     background: #000;
-    padding: 18px 18px 14px;
-    width: min(96vw, 920px);
+    padding: 28px 28px 22px;
+    width: min(96vw, 1100px);
   }
 
-  .marquee {
-    text-align: center;
-    margin-bottom: 10px;
-    letter-spacing: 6px;
-  }
+  .marquee { text-align: center; margin-bottom: 24px; }
   .marquee .title {
-    font-size: clamp(20px, 3.6vw, 38px);
+    font-size: clamp(28px, 5vw, 54px);
     font-weight: 900;
-    color: var(--neon-pink);
+    color: var(--pink);
     text-shadow:
-      0 0 8px var(--neon-pink),
+      0 0 8px var(--pink),
       0 0 18px rgba(255,46,136,0.55);
-    letter-spacing: 8px;
+    letter-spacing: 12px;
+    line-height: 1;
   }
   .marquee .sub {
-    font-size: clamp(10px, 1.4vw, 14px);
-    color: var(--neon-cyan);
-    text-shadow: 0 0 8px var(--neon-cyan);
-    margin-top: 2px;
+    font-size: clamp(11px, 1.6vw, 16px);
+    color: var(--cyan);
+    text-shadow: 0 0 8px var(--cyan);
+    margin-top: 8px;
+    letter-spacing: 6px;
+  }
+  .marquee .credit {
+    font-size: 9px; color: #446; margin-top: 8px; letter-spacing: 3px;
+  }
+
+  .pulse-prompt {
+    text-align: center;
+    margin: 14px 0 22px;
+    font-size: 13px;
+    color: var(--green);
+    text-shadow: 0 0 8px var(--green);
     letter-spacing: 4px;
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity: 0.45; }
+    50%     { opacity: 1; }
   }
 
-  .screen-wrap {
-    position: relative;
-    background: #000;
-    border: 2px solid var(--neon-cyan);
-    box-shadow:
-      0 0 20px rgba(0,240,255,0.4),
-      inset 0 0 30px rgba(0,240,255,0.08);
-    border-radius: 6px;
-    overflow: hidden;
-    aspect-ratio: 4 / 5;
-    max-height: 78vh;
+  .games {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 22px;
   }
-  canvas {
+  @media (max-width: 760px) {
+    .games { grid-template-columns: 1fr; }
+  }
+
+  .card {
     display: block;
-    width: 100%;
-    height: 100%;
-    image-rendering: pixelated;
-    image-rendering: crisp-edges;
-  }
-
-  .control-bar {
-    display: flex; justify-content: space-between; align-items: center;
-    margin-top: 10px; gap: 8px;
-    font-size: clamp(9px, 1.2vw, 12px);
-    letter-spacing: 2px;
-    flex-wrap: wrap;
-  }
-  .control-bar .keys { color: var(--neon-yellow); text-shadow: 0 0 6px var(--neon-yellow); }
-  .control-bar .keys b {
-    border: 1px solid var(--neon-cyan);
-    padding: 2px 6px;
-    margin: 0 2px;
-    border-radius: 3px;
-    color: var(--neon-cyan);
-    text-shadow: 0 0 6px var(--neon-cyan);
-    font-weight: normal;
-  }
-  .control-bar .mute {
-    border: 1px solid var(--neon-cyan);
-    background: transparent;
-    color: var(--neon-cyan);
-    padding: 4px 10px;
-    cursor: pointer;
-    border-radius: 3px;
-    font-family: inherit;
-    letter-spacing: 2px;
-    font-size: inherit;
-  }
-  .control-bar .mute:hover { background: rgba(0,240,255,0.1); }
-
-  /* Mobile touch controls */
-  .touch-controls {
-    display: none;
-    margin-top: 10px;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  .touch-pad {
-    display: flex; gap: 8px;
-  }
-  .touch-btn {
-    width: 56px; height: 56px;
-    border: 2px solid var(--neon-cyan);
-    background: rgba(0, 240, 255, 0.05);
-    color: var(--neon-cyan);
-    font-size: 22px;
+    text-decoration: none;
+    color: inherit;
+    border: 2px solid var(--cyan);
+    background: #000;
     border-radius: 8px;
-    box-shadow: 0 0 10px rgba(0,240,255,0.4);
-    touch-action: none;
+    padding: 22px 20px;
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
   }
-  .touch-btn.fire {
-    border-color: var(--neon-pink);
-    color: var(--neon-pink);
-    background: rgba(255, 46, 136, 0.08);
-    box-shadow: 0 0 10px rgba(255,46,136,0.45);
-    width: 80px;
+  .card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 0 30px rgba(0,240,255,0.45);
   }
-  @media (pointer: coarse) {
-    .touch-controls { display: flex; }
-    .screen-wrap { max-height: 65vh; }
+  .card.galaxia { border-color: var(--pink); }
+  .card.galaxia:hover { box-shadow: 0 0 30px rgba(255,46,136,0.55); }
+
+  .card .corner-tag {
+    position: absolute;
+    top: 8px; right: 10px;
+    font-size: 8px;
+    letter-spacing: 2px;
+    color: var(--yellow);
+    text-shadow: 0 0 6px var(--yellow);
+    padding: 2px 6px;
+    border: 1px solid var(--yellow);
+    border-radius: 2px;
   }
+
+  .card .gtitle {
+    font-size: clamp(20px, 2.6vw, 30px);
+    letter-spacing: 6px;
+    font-weight: 900;
+    margin-bottom: 4px;
+  }
+  .card.galaxia .gtitle { color: var(--pink); text-shadow: 0 0 12px var(--pink); }
+  .card.delta .gtitle { color: var(--cyan); text-shadow: 0 0 12px var(--cyan); }
+
+  .card .gsub {
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--yellow);
+    text-shadow: 0 0 6px var(--yellow);
+    margin-bottom: 14px;
+  }
+
+  .preview {
+    height: 130px;
+    background: #060010;
+    border: 1px solid rgba(0,240,255,0.25);
+    border-radius: 4px;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+  .preview::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(
+      0deg, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 2px,
+      rgba(0,0,0,0.25) 3px, rgba(0,0,0,0) 4px);
+    pointer-events: none;
+  }
+  /* Galaxia preview: formation of candles + player ship */
+  .preview.gal {
+    background:
+      radial-gradient(ellipse at center top, rgba(255,46,136,0.15) 0%, transparent 60%),
+      #060010;
+  }
+  .candle {
+    position: absolute;
+    width: 8px;
+    height: 22px;
+    background: var(--green);
+    box-shadow: 0 0 6px var(--green);
+    border-radius: 1px;
+  }
+  .candle::before, .candle::after {
+    content: '';
+    position: absolute;
+    left: 50%; transform: translateX(-50%);
+    width: 1px; height: 6px;
+    background: inherit;
+  }
+  .candle::before { top: -6px; }
+  .candle::after  { bottom: -6px; }
+  .candle.red { background: var(--pink); box-shadow: 0 0 6px var(--pink); }
+  .candle.cyan { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
+  .candle.yellow { background: var(--yellow); box-shadow: 0 0 6px var(--yellow); }
+  .ship {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0; height: 0;
+    border-left: 8px solid transparent;
+    border-right: 8px solid transparent;
+    border-bottom: 14px solid var(--cyan);
+    filter: drop-shadow(0 0 6px var(--cyan));
+  }
+  .ship.side {
+    bottom: 50%;
+    left: 14px;
+    transform: translateY(50%) rotate(90deg);
+  }
+  /* Float animation for Galaxia */
+  .float-x { animation: floatx 3s ease-in-out infinite; }
+  @keyframes floatx { 0%,100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-4px); } }
+  /* Delta preview: side-scroll, charge halo, single ship */
+  .preview.del {
+    background:
+      radial-gradient(ellipse at right center, rgba(0,240,255,0.15) 0%, transparent 70%),
+      #060010;
+  }
+  .charge-ring {
+    position: absolute;
+    top: 50%; left: 30%;
+    transform: translate(-50%, -50%);
+    width: 36px; height: 36px;
+    border: 2px solid var(--cyan);
+    border-radius: 50%;
+    box-shadow: 0 0 14px var(--cyan), inset 0 0 12px rgba(0,240,255,0.3);
+    animation: charging 2.4s ease-in-out infinite;
+  }
+  @keyframes charging {
+    0%,100% { width: 24px; height: 24px; border-color: var(--cyan); }
+    50% { width: 44px; height: 44px; border-color: var(--pink); box-shadow: 0 0 18px var(--pink); }
+  }
+  .breath-orb {
+    position: absolute;
+    top: 12px; left: 50%; transform: translateX(-50%);
+    width: 12px; height: 12px;
+    background: var(--cyan);
+    border-radius: 50%;
+    box-shadow: 0 0 10px var(--cyan);
+    animation: breathe 10.5s ease-in-out infinite;
+  }
+  @keyframes breathe {
+    0%   { width: 6px; height: 6px; background: var(--cyan); }
+    38%  { width: 18px; height: 18px; background: var(--cyan); }
+    52%  { width: 18px; height: 18px; background: var(--green); }
+    95%  { width: 6px;  height: 6px; background: var(--blue); }
+  }
+
+  .desc {
+    color: #aab;
+    font-size: 11px;
+    line-height: 1.5;
+    letter-spacing: 1px;
+  }
+  .desc b { color: var(--cyan); font-weight: normal; }
+  .card.galaxia .desc b { color: var(--pink); }
+
+  .stat-row {
+    display: flex; gap: 16px;
+    margin: 12px 0 14px;
+    font-size: 9px;
+    letter-spacing: 2px;
+  }
+  .stat-row .stat { color: var(--yellow); }
+  .stat-row .stat span { color: #aab; margin-left: 4px; }
+
+  .play-btn {
+    margin-top: 16px;
+    text-align: center;
+    padding: 10px 14px;
+    border: 2px solid currentColor;
+    border-radius: 4px;
+    font-size: 13px;
+    letter-spacing: 8px;
+    font-weight: 900;
+    transition: background .15s ease, transform .15s ease;
+  }
+  .card.galaxia .play-btn { color: var(--pink); }
+  .card.delta .play-btn { color: var(--cyan); }
+  .card:hover .play-btn { background: rgba(255,255,255,0.05); transform: scale(1.02); }
+
+  .footer {
+    margin-top: 26px;
+    text-align: center;
+    font-size: 9px;
+    color: #446;
+    letter-spacing: 3px;
+  }
+  .footer a { color: var(--cyan); text-decoration: none; text-shadow: 0 0 6px var(--cyan); }
+  .footer a:hover { text-decoration: underline; }
 </style>
 </head>
 <body>
   <div class="cabinet">
     <div class="marquee">
-      <div class="title">GALAXIA&nbsp;CLASSIC</div>
-      <div class="sub">&#9654; CANDLE&nbsp;HUNTER &#9664;</div>
+      <div class="title">NEON&nbsp;FINANCE</div>
+      <div class="sub">&#9654;&nbsp; ARCADE &nbsp;&#9664;</div>
+      <div class="credit">EST. 2026 :: TWO GAMES :: ZERO BROKERS</div>
     </div>
-    <div class="screen-wrap">
-      <canvas id="game" width="480" height="600"></canvas>
+
+    <div class="pulse-prompt">INSERT COIN &middot; SELECT A CABINET</div>
+
+    <div class="games">
+
+      <a class="card galaxia" href="galaxia_classic.html">
+        <div class="corner-tag">FAST &middot; ARCADE</div>
+        <div class="gtitle">GALAXIA</div>
+        <div class="gsub">CANDLE HUNTER</div>
+        <div class="preview gal">
+          <div class="candle" style="top:18px; left:18%;"></div>
+          <div class="candle red" style="top:18px; left:32%;"></div>
+          <div class="candle cyan" style="top:18px; left:46%;"></div>
+          <div class="candle yellow" style="top:18px; left:60%;"></div>
+          <div class="candle red" style="top:18px; left:74%;"></div>
+          <div class="candle" style="top:46px; left:25%;"></div>
+          <div class="candle red" style="top:46px; left:50%;"></div>
+          <div class="candle" style="top:46px; left:75%;"></div>
+          <div class="ship float-x"></div>
+        </div>
+        <div class="desc">
+          80s arcade space shooter. Hunt swooping <b>candlestick formations</b>,
+          dodge dive-bombs, harpoon <b>WHALES</b>, and beat the
+          <b>MARKET MAKER</b> boss. Combo your way to MASTER OF THE UNIVERSE.
+        </div>
+        <div class="stat-row">
+          <div class="stat">GENRE<span>GALAGA</span></div>
+          <div class="stat">PACE<span>FAST</span></div>
+          <div class="stat">SESSION<span>2-5 MIN</span></div>
+        </div>
+        <div class="play-btn">&#9654; PLAY</div>
+      </a>
+
+      <a class="card delta" href="delta_type.html">
+        <div class="corner-tag">SLOW &middot; MINDFUL</div>
+        <div class="gtitle">DELTA-TYPE</div>
+        <div class="gsub">THE PATIENT TRADER</div>
+        <div class="preview del">
+          <div class="breath-orb"></div>
+          <div class="candle red" style="top:38px; right:18%;"></div>
+          <div class="candle yellow" style="top:60px; right:32%;"></div>
+          <div class="candle red" style="top:50px; right:48%;"></div>
+          <div class="charge-ring"></div>
+          <div class="ship side"></div>
+        </div>
+        <div class="desc">
+          R-Type-style psychology shooter. <b>Hold fire to charge</b> — patience
+          is your weapon. Sync with the <b>breath pacer</b>, enter <b>cash zones</b>,
+          ride <b>Zen streaks</b>, survive the FOMO boss. Get a profile of your
+          trader emotions at the end.
+        </div>
+        <div class="stat-row">
+          <div class="stat">GENRE<span>R-TYPE</span></div>
+          <div class="stat">PACE<span>SLOW</span></div>
+          <div class="stat">SESSION<span>4-6 MIN</span></div>
+        </div>
+        <div class="play-btn">&#9654; PLAY</div>
+      </a>
+
     </div>
-    <div class="control-bar">
-      <div class="keys">
-        <b>&larr;&rarr;</b> / <b>A D</b> MOVE &nbsp;
-        <b>SPACE</b> FIRE &nbsp;
-        <b>SHIFT</b> FOCUS &nbsp;
-        <b>B</b> BOMB &nbsp;
-        <b>P</b> PAUSE
-      </div>
-      <button class="mute" id="muteBtn">&#9836; SOUND ON</button>
-    </div>
-    <div class="touch-controls">
-      <div class="touch-pad">
-        <button class="touch-btn" data-key="ArrowLeft">&larr;</button>
-        <button class="touch-btn" data-key="ArrowRight">&rarr;</button>
-      </div>
-      <div class="touch-pad">
-        <button class="touch-btn" data-key="ShiftLeft">&#9678;</button>
-        <button class="touch-btn fire" data-key="Space">FIRE</button>
-      </div>
+
+    <div class="footer">
+      &copy; 2026 NEON FINANCE INC. &middot;
+      <a href="https://github.com/artffee/galaxia-classic" target="_blank">SOURCE ON GITHUB</a>
+      &middot; SHOOT THE CANDLES &middot; DON'T GET LIQUIDATED
     </div>
   </div>
-
-<script>
-'use strict';
-/* =========================================================================
-   GALAXIA CLASSIC :: CANDLE HUNTER
-   A Galaga-style formation shooter where the enemies are candlesticks.
-   Self-contained, no assets.
-   ========================================================================= */
-
-const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d');
-ctx.imageSmoothingEnabled = false;
-const W = canvas.width;   // 480 logical px
-const H = canvas.height;  // 600 logical px
-
-// ---------- COLOR PALETTE ----------
-const C = {
-  bg:        '#050008',
-  pink:      '#ff2e88',
-  cyan:      '#00f0ff',
-  green:     '#39ff14',
-  greenDark: '#0a8a1f',
-  red:       '#ff2d3a',
-  redDark:   '#8a1116',
-  yellow:    '#fff200',
-  purple:    '#b537f2',
-  orange:    '#ff8c00',
-  white:     '#ffffff',
-  grey:      '#3a3a4a',
-};
-
-// ---------- INPUT ----------
-const keys = {};
-addEventListener('keydown', e => {
-  if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','KeyA','KeyD','KeyW','KeyS','KeyP','ShiftLeft','ShiftRight','Enter'].includes(e.code)) {
-    e.preventDefault();
-  }
-  if (!keys[e.code]) keyJustPressed(e.code);
-  keys[e.code] = true;
-});
-addEventListener('keyup',   e => { keys[e.code] = false; });
-
-function keyJustPressed(code) {
-  if (code === 'KeyP') game.togglePause();
-  if (code === 'Enter' || code === 'Space') game.handleConfirm();
-}
-
-// Mobile touch buttons
-document.querySelectorAll('.touch-btn').forEach(btn => {
-  const code = btn.dataset.key;
-  const press = e => { e.preventDefault(); if (!keys[code]) keyJustPressed(code); keys[code] = true; };
-  const rel   = e => { e.preventDefault(); keys[code] = false; };
-  btn.addEventListener('touchstart', press, { passive: false });
-  btn.addEventListener('touchend',   rel,   { passive: false });
-  btn.addEventListener('touchcancel',rel,   { passive: false });
-  btn.addEventListener('mousedown',  press);
-  btn.addEventListener('mouseup',    rel);
-  btn.addEventListener('mouseleave', rel);
-});
-
-// ---------- AUDIO (WebAudio synth) ----------
-const Audio = (function() {
-  let actx = null;
-  let muted = false;
-  let masterGain = null;
-  let musicGain = null;
-  let sfxGain = null;
-  let musicTimer = null;
-  let musicStep = 0;
-
-  function init() {
-    if (actx) return;
-    actx = new (window.AudioContext || window.webkitAudioContext)();
-    masterGain = actx.createGain();
-    masterGain.gain.value = 0.55;
-    masterGain.connect(actx.destination);
-    sfxGain = actx.createGain();
-    sfxGain.gain.value = 0.55;
-    sfxGain.connect(masterGain);
-    musicGain = actx.createGain();
-    musicGain.gain.value = 0.22;
-    musicGain.connect(masterGain);
-  }
-  function ensure() { if (!actx) init(); if (actx.state === 'suspended') actx.resume(); }
-  function setMute(m) {
-    muted = m;
-    if (masterGain) masterGain.gain.value = m ? 0 : 0.55;
-  }
-  function isMuted() { return muted; }
-
-  function blip(freq, dur, type='square', vol=0.3, slideTo=null, dest=sfxGain) {
-    if (!actx || muted) return;
-    const o = actx.createOscillator();
-    const g = actx.createGain();
-    o.type = type;
-    o.frequency.setValueAtTime(freq, actx.currentTime);
-    if (slideTo !== null) o.frequency.exponentialRampToValueAtTime(Math.max(slideTo, 30), actx.currentTime + dur);
-    g.gain.setValueAtTime(vol, actx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
-    o.connect(g); g.connect(dest);
-    o.start();
-    o.stop(actx.currentTime + dur + 0.02);
-  }
-  function noise(dur, vol=0.3, filt=800) {
-    if (!actx || muted) return;
-    const buf = actx.createBuffer(1, actx.sampleRate * dur, actx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = (Math.random()*2-1) * (1 - i/d.length);
-    const src = actx.createBufferSource();
-    src.buffer = buf;
-    const bp = actx.createBiquadFilter();
-    bp.type = 'bandpass'; bp.frequency.value = filt; bp.Q.value = 1.2;
-    const g = actx.createGain();
-    g.gain.value = vol;
-    src.connect(bp); bp.connect(g); g.connect(sfxGain);
-    src.start();
-  }
-
-  // SFX
-  const sfx = {
-    shoot:    () => blip(880, 0.07, 'square', 0.18, 1320),
-    enemyHit: () => blip(180, 0.09, 'square', 0.22, 80),
-    explode:  () => { noise(0.25, 0.35, 600); blip(120, 0.18, 'sawtooth', 0.18, 40); },
-    bigBoom:  () => { noise(0.6, 0.5, 350); blip(80, 0.5, 'sawtooth', 0.3, 30); },
-    playerHit:() => { noise(0.4, 0.4, 200); blip(220, 0.5, 'sawtooth', 0.3, 50); },
-    powerup:  () => { blip(660, 0.07, 'square', 0.2, 880); setTimeout(()=>blip(880, 0.07, 'square', 0.2, 1320), 70); setTimeout(()=>blip(1320, 0.12, 'square', 0.2, 1760), 140); },
-    stageStart:()=> { blip(440,0.1,'square',0.3,660); setTimeout(()=>blip(660,0.12,'square',0.3,880),120); },
-    formationLock:()=>{ blip(330,0.06,'square',0.2); setTimeout(()=>blip(440,0.06,'square',0.2),70); setTimeout(()=>blip(550,0.1,'square',0.25),140); },
-    bossWarn: () => { blip(110, 0.25, 'sawtooth', 0.35); setTimeout(()=>blip(110,0.25,'sawtooth',0.35),300); },
-    coinUp:   () => blip(1320, 0.08, 'square', 0.2, 1760),
-    gameOver: () => { blip(440,0.2,'square',0.3,330); setTimeout(()=>blip(330,0.2,'square',0.3,247),200); setTimeout(()=>blip(247,0.4,'square',0.3,165),400); },
-  };
-
-  // Simple looping 80s bass arp music
-  const bassNotes = [
-    // Am - F - C - G  (i - VI - III - VII) in A minor, classic vibe
-    110,110,165,110, 110,131,165,110,
-     87, 87,131, 87,  87,110,131, 87,
-     65, 65, 98, 65,  65, 82, 98, 65,
-     98, 98,131, 98,  98,123,147, 98,
-  ];
-  const leadNotes = [
-    [440, 523, 659, 523],
-    [349, 440, 523, 440],
-    [262, 330, 392, 330],
-    [392, 494, 587, 494],
-  ];
-  function startMusic() {
-    if (musicTimer || muted || !actx) return;
-    musicStep = 0;
-    const stepMs = 165;
-    musicTimer = setInterval(() => {
-      if (muted) return;
-      const bn = bassNotes[musicStep % bassNotes.length];
-      blip(bn, 0.14, 'sawtooth', 0.18, bn*0.97, musicGain);
-      const beat = musicStep % 32;
-      if (beat % 4 === 0) {
-        const chordIdx = Math.floor(beat/8);
-        const ln = leadNotes[chordIdx][Math.floor((musicStep/4)) % 4];
-        blip(ln*2, 0.12, 'triangle', 0.12, null, musicGain);
-      }
-      // Hi-hat-ish
-      if (beat % 2 === 1) {
-        const b = actx.createBuffer(1, actx.sampleRate * 0.04, actx.sampleRate);
-        const d = b.getChannelData(0);
-        for (let i = 0; i < d.length; i++) d[i] = (Math.random()*2-1) * (1 - i/d.length);
-        const s = actx.createBufferSource(); s.buffer = b;
-        const f = actx.createBiquadFilter(); f.type='highpass'; f.frequency.value=4000;
-        const g = actx.createGain(); g.gain.value = 0.06;
-        s.connect(f); f.connect(g); g.connect(musicGain);
-        s.start();
-      }
-      musicStep++;
-    }, stepMs);
-  }
-  function stopMusic() { if (musicTimer) { clearInterval(musicTimer); musicTimer = null; } }
-
-  return { init, ensure, setMute, isMuted, sfx, startMusic, stopMusic };
-})();
-
-// First user input -> resume audio context
-function userInteract() {
-  Audio.ensure();
-  Audio.startMusic();
-  removeEventListener('keydown', userInteract);
-  removeEventListener('mousedown', userInteract);
-  removeEventListener('touchstart', userInteract);
-}
-addEventListener('keydown', userInteract);
-addEventListener('mousedown', userInteract);
-addEventListener('touchstart', userInteract);
-
-// Mute button
-document.getElementById('muteBtn').addEventListener('click', e => {
-  const m = !Audio.isMuted();
-  Audio.setMute(m);
-  e.target.innerHTML = m ? '&#9836; SOUND OFF' : '&#9836; SOUND ON';
-});
-
-// ---------- UTILITIES ----------
-const rand = (a, b) => a + Math.random() * (b - a);
-const randi = (a, b) => Math.floor(rand(a, b));
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-const lerp = (a, b, t) => a + (b - a) * t;
-const dist2 = (ax, ay, bx, by) => { const dx=ax-bx, dy=ay-by; return dx*dx+dy*dy; };
-
-function drawText(text, x, y, opts = {}) {
-  ctx.save();
-  ctx.font = `${opts.weight || 'bold'} ${opts.size || 12}px 'Courier New', monospace`;
-  ctx.textAlign = opts.align || 'left';
-  ctx.textBaseline = opts.baseline || 'top';
-  if (opts.glow) {
-    ctx.shadowColor = opts.color || C.cyan;
-    ctx.shadowBlur = opts.glow;
-  }
-  ctx.fillStyle = opts.color || C.cyan;
-  ctx.fillText(text, x, y);
-  ctx.restore();
-}
-
-// ---------- STAR FIELD ----------
-const stars = [];
-for (let i = 0; i < 110; i++) {
-  stars.push({
-    x: Math.random()*W,
-    y: Math.random()*H,
-    z: Math.random()*0.9 + 0.1,
-    c: Math.random() < 0.85 ? '#cfd4e8' :
-       Math.random() < 0.5  ? C.cyan : C.pink,
-  });
-}
-function updateStars(dt, speedMul=1) {
-  for (const s of stars) {
-    s.y += dt * 60 * s.z * speedMul;
-    if (s.y > H) { s.y = -2; s.x = Math.random()*W; }
-  }
-}
-function drawStars() {
-  for (const s of stars) {
-    ctx.fillStyle = s.c;
-    ctx.globalAlpha = s.z;
-    ctx.fillRect(Math.floor(s.x), Math.floor(s.y), 2, 2);
-  }
-  ctx.globalAlpha = 1;
-}
-
-// ---------- BACKGROUND CANDLE CHART ----------
-// Sub-grid chart that scrolls in deep background, reacts to performance.
-const bgChart = {
-  candles: [],
-  scrollX: 0,
-  cw: 6,      // candle slot width in px
-  baseline: H - 50,
-  mood: 0,    // -1 bear .. +1 bull
-  lastPrice: 100,
-  init() {
-    this.candles = [];
-    for (let i = 0; i < 90; i++) this.pushCandle();
-  },
-  pushCandle() {
-    const drift = this.mood * 1.2;
-    const vol = 4 + Math.abs(this.mood)*4;
-    const open = this.lastPrice;
-    const close = open + drift + rand(-vol, vol);
-    const high = Math.max(open, close) + rand(0, vol*0.6);
-    const low  = Math.min(open, close) - rand(0, vol*0.6);
-    this.candles.push({ open, close, high, low });
-    this.lastPrice = close;
-    if (this.candles.length > 100) this.candles.shift();
-  },
-  update(dt) {
-    this.scrollX += dt * 22;
-    while (this.scrollX > this.cw) {
-      this.scrollX -= this.cw;
-      this.pushCandle();
-    }
-    // Drift mood gently back to neutral
-    this.mood *= 0.997;
-  },
-  reactKill()   { this.mood = clamp(this.mood + 0.05, -1, 1.2); },
-  reactDeath()  { this.mood = clamp(this.mood - 0.5, -1.5, 1); },
-  reactPower()  { this.mood = clamp(this.mood + 0.15, -1, 1.4); },
-  draw() {
-    ctx.save();
-    ctx.globalAlpha = 0.22;
-    // axis line
-    ctx.strokeStyle = 'rgba(0,240,255,0.15)';
-    ctx.beginPath();
-    ctx.moveTo(0, this.baseline + 30); ctx.lineTo(W, this.baseline + 30);
-    ctx.stroke();
-
-    for (let i = 0; i < this.candles.length; i++) {
-      const cdl = this.candles[i];
-      const x = i * this.cw - this.scrollX;
-      if (x < -10 || x > W+10) continue;
-      const cx = x + this.cw/2;
-      const scale = 1.2;
-      const oy = this.baseline - (cdl.open - 100) * scale;
-      const cy = this.baseline - (cdl.close - 100) * scale;
-      const hy = this.baseline - (cdl.high - 100) * scale;
-      const ly = this.baseline - (cdl.low - 100) * scale;
-      const up = cdl.close >= cdl.open;
-      ctx.fillStyle   = up ? C.green : C.red;
-      ctx.strokeStyle = up ? C.green : C.red;
-      // wick
-      ctx.beginPath();
-      ctx.moveTo(cx, hy); ctx.lineTo(cx, ly); ctx.stroke();
-      // body
-      const top = Math.min(oy, cy), bot = Math.max(oy, cy);
-      const h = Math.max(1, bot - top);
-      ctx.fillRect(cx - this.cw/2 + 1, top, this.cw - 2, h);
-    }
-    ctx.restore();
-  }
-};
-
-// ---------- PARTICLES ----------
-const particles = [];
-function spawnParticles(x, y, color, count=12, speed=2.5, life=0.7, size=3) {
-  for (let i = 0; i < count; i++) {
-    const a = Math.random() * Math.PI * 2;
-    const s = speed * (0.5 + Math.random());
-    particles.push({
-      x, y,
-      vx: Math.cos(a) * s * 60,
-      vy: Math.sin(a) * s * 60,
-      life, age: 0,
-      color, size: size * (0.5 + Math.random())
-    });
-  }
-}
-function updateParticles(dt) {
-  for (let i = particles.length - 1; i >= 0; i--) {
-    const p = particles[i];
-    p.age += dt;
-    p.x += p.vx * dt;
-    p.y += p.vy * dt;
-    p.vx *= 0.94;
-    p.vy *= 0.94;
-    if (p.age >= p.life) particles.splice(i, 1);
-  }
-}
-function drawParticles() {
-  for (const p of particles) {
-    const t = 1 - p.age / p.life;
-    ctx.globalAlpha = t;
-    ctx.fillStyle = p.color;
-    ctx.shadowBlur = 8; ctx.shadowColor = p.color;
-    const s = p.size * t;
-    ctx.fillRect(p.x - s/2, p.y - s/2, s, s);
-  }
-  ctx.shadowBlur = 0;
-  ctx.globalAlpha = 1;
-}
-
-// ---------- TEXT POPUPS ----------
-const popups = [];
-function popup(x, y, text, color=C.yellow, life=1.0, vy=-30, size=10) {
-  popups.push({ x, y, text, color, life, age: 0, vy, size });
-}
-function updatePopups(dt) {
-  for (let i = popups.length - 1; i >= 0; i--) {
-    const p = popups[i];
-    p.age += dt; p.y += p.vy * dt; p.vy *= 0.96;
-    if (p.age >= p.life) popups.splice(i, 1);
-  }
-}
-function drawPopups() {
-  for (const p of popups) {
-    const t = 1 - p.age / p.life;
-    ctx.globalAlpha = t;
-    drawText(p.text, p.x, p.y, { size: p.size, color: p.color, glow: 8, align: 'center' });
-  }
-  ctx.globalAlpha = 1;
-}
-
-// ---------- PLAYER ----------
-const player = {
-  x: W/2, y: H - 60,
-  w: 24, h: 22,
-  speed: 220, focusSpeed: 110,
-  cooldown: 0,
-  fireRate: 0.18,
-  power: 1,          // 1: single, 2: double, 3: triple
-  rapid: 0,
-  shield: 0,
-  bomb: 0,
-  invuln: 0,
-  alive: true,
-  hasWingman: false, wingmanX: 0,
-  reset() {
-    this.x = W/2; this.y = H - 60;
-    this.power = 1; this.rapid = 0; this.shield = 0; this.bomb = 1;
-    this.invuln = 1.5; this.alive = true; this.hasWingman = false;
-    this.cooldown = 0;
-  }
-};
-
-// ---------- BULLETS ----------
-const bullets = [];        // player bullets
-const eBullets = [];       // enemy bullets
-
-function playerFire() {
-  if (player.cooldown > 0) return;
-  Audio.sfx.shoot();
-  const rate = player.rapid > 0 ? this.fireRate * 0.55 : this.fireRate;
-  this.cooldown = rate;
-  const shots = [];
-  if (player.power >= 1) shots.push({ x: player.x, y: player.y - 12, vx: 0, vy: -640 });
-  if (player.power >= 2) { shots.length = 0; shots.push({ x: player.x - 6, y: player.y - 10, vx: 0, vy: -640 }); shots.push({ x: player.x + 6, y: player.y - 10, vx: 0, vy: -640 }); }
-  if (player.power >= 3) { shots.length = 0; shots.push({ x: player.x - 8, y: player.y - 8, vx: -90, vy: -620 }); shots.push({ x: player.x, y: player.y - 12, vx: 0, vy: -660 }); shots.push({ x: player.x + 8, y: player.y - 8, vx: 90, vy: -620 }); }
-  if (player.hasWingman) {
-    shots.push({ x: player.wingmanX, y: player.y - 10, vx: 0, vy: -640 });
-  }
-  for (const s of shots) {
-    bullets.push({ x: s.x, y: s.y, vx: s.vx, vy: s.vy, damage: 1, life: 2, age: 0 });
-  }
-}
-
-// ---------- CANDLE ENEMY TYPES ----------
-/*
-  Types:
-    bull    - green up candle, basic enemy
-    bear    - red down candle, occasionally fires aimed shot
-    doji    - cross, splits into 2 children when killed
-    hammer  - long lower wick, dives fast
-    star    - shooting star, leaves trail and zigzags on dive
-    marubozu- solid block (no wick), tank, 3HP
-    boss    - market maker, multi-phase
-*/
-const CANDLE_TYPES = {
-  bull:     { hp: 1, score: 100,  color: C.green,  body: 0.55, wick: 0.45, fire: 0,     drop: 0.02 },
-  bear:     { hp: 1, score: 150,  color: C.red,    body: 0.55, wick: 0.45, fire: 0.012, drop: 0.03 },
-  doji:     { hp: 1, score: 250,  color: C.cyan,   body: 0.10, wick: 0.85, fire: 0.005, drop: 0.05 },
-  hammer:   { hp: 1, score: 200,  color: C.orange, body: 0.30, wick: 0.65, fire: 0.008, drop: 0.04 },
-  star:     { hp: 1, score: 220,  color: C.yellow, body: 0.30, wick: 0.65, fire: 0.010, drop: 0.05 },
-  marubozu: { hp: 3, score: 500,  color: C.pink,   body: 0.85, wick: 0.05, fire: 0.015, drop: 0.10 },
-  whale:    { hp: 5, score: 2000, color: '#3aa9ff',body: 0.75, wick: 0.25, fire: 0.020, drop: 1.00 },
-};
-
-// ---------- SLOGANS (popup catchphrases) ----------
-const SLOGANS = {
-  combo3: [
-    'BUY THE DIP!', 'PUMP IT!', 'GREEN CANDLE!', 'BREAKOUT!', 'STONKS GO UP!',
-    'BULLISH!', 'PRINTER GO BRRR!', 'TENDIES!', 'RIDIN\' GAINS!'
-  ],
-  combo5: [
-    'PARABOLIC!', 'TO THE MOON!', 'ROCKET FUEL!', 'ALL TIME HIGH!',
-    'DIAMOND HANDS!', 'FOMO ACTIVATED!', 'JPOW APPROVES!', 'WAGMI!'
-  ],
-  combo8: [
-    'MASTER OF THE UNIVERSE!', 'GOD-TIER ALPHA!', 'GENERATIONAL TRADE!',
-    'YOU\'RE A LEGEND!', 'SUPERCYCLE!', 'INFINITE GLITCH!'
-  ],
-  powerup: [
-    'YOLO!', 'LFG!', 'WAGMI!', 'INSIDER INTEL!', 'ALPHA LEAK!',
-    'GAMMA SQUEEZE!', 'LEVERAGED!', 'SHORT SQUEEZE!'
-  ],
-  hit: [
-    'RED CANDLE!', 'FLASH CRASH!', 'REKT!', 'BAGHOLDER!', 'NGMI...',
-    'RUG PULL!', 'STOP LOSS!', 'DEAD CAT BOUNCE!', 'PAPER HANDS!'
-  ],
-  stageClear: [
-    'PORTFOLIO REBALANCED', 'PROFITS LOCKED', 'EARNINGS BEAT',
-    'IPO POPPED', 'GAINS SECURED', 'BULL MARKET', 'GREEN DAY',
-    'CIRCUIT UP', 'LIMIT UP', 'EARNINGS SURPRISE'
-  ],
-  bossKill: [
-    'MARKET MAKER LIQUIDATED!', 'SHORTS BTFO!', 'WHALE HARPOONED!',
-    'INSTITUTIONAL FLUSH!', 'FED PIVOTED!', 'BLACK SWAN HUNTED!'
-  ],
-  whaleSpawn: [
-    'WHALE ALERT!', 'WHALE INCOMING!', 'BIG MONEY MOVES!',
-    'SMART MONEY!', 'INSTITUTIONAL SIZE!', 'POSEIDON RISES!',
-    'WHALE WATCH!', 'DEEP POCKETS!'
-  ],
-  whaleKill: [
-    'WHALE DUMP!', 'BAG SECURED!', 'JACKPOT!', 'BIG W!',
-    'WHALE OIL!', 'TENDIES OVERLOAD!', 'GENERATIONAL WEALTH!'
-  ],
-  nearMiss: [
-    'TIGHT STOP!', 'DODGED THE DUMP!', 'NARROW MARGIN!', 'CLOSE CALL!'
-  ],
-  bombUse: [
-    'FED CUT!', 'QE INFINITY!', 'STIMMY DROPPED!', 'PRINTER ENGAGED!',
-    'BAILOUT!', 'RATE CUT!'
-  ],
-  hodlSave: [
-    'DIAMOND HANDS!', 'HODL STRONG!', 'NEVER SELLING!', 'CONVICTION!'
-  ],
-};
-
-const _slogan = { lastT: 0, cooldown: 0.6 };
-function slogan(category, x, y, color, sizeOverride) {
-  const now = performance.now() / 1000;
-  if (now - _slogan.lastT < _slogan.cooldown) return;
-  _slogan.lastT = now;
-  const list = SLOGANS[category];
-  if (!list || !list.length) return;
-  const text = list[Math.floor(Math.random() * list.length)];
-  popup(x, y, text, color || C.yellow, 1.3, -22, sizeOverride || 12);
-}
-
-// ---------- FORMATION ----------
-// Galaga-style: 5 rows, 8 cols max. Slots breathe gently.
-const formation = {
-  cols: 8, rows: 5,
-  originX: W/2,
-  originY: 110,
-  cellW: 38, cellH: 30,
-  swayT: 0,
-  swayMag: 14,
-  // build a grid: returns target world position for (col,row)
-  pos(col, row) {
-    const cx = this.originX + (col - (this.cols - 1) / 2) * this.cellW + Math.sin(this.swayT) * this.swayMag;
-    const cy = this.originY + row * this.cellH + Math.cos(this.swayT*0.7) * 4;
-    return { x: cx, y: cy };
-  },
-  update(dt) {
-    this.swayT += dt * 0.9;
-  }
-};
-
-// ---------- ENEMIES ----------
-const enemies = [];
-const enemyDrops = [];
-const boss = { active: false, ref: null };
-
-/*
-  Enemy states:
-   - 'entry'    : following a curved entry path; eventually slots into formation
-   - 'formation': sitting in formation slot, sway with breath
-   - 'dive'     : diving on attack run; returns to formation if survives
-   - 'returning': flying back up to formation slot
-*/
-function makeEnemy(type, col, row, entryPath) {
-  const t = CANDLE_TYPES[type];
-  const isWhale = type === 'whale';
-  return {
-    type, col, row,
-    x: entryPath[0].x, y: entryPath[0].y,
-    angle: 0,
-    hp: t.hp,
-    maxHp: t.hp,
-    state: 'entry',
-    path: entryPath,
-    pathT: 0,           // 0..1 progress along path
-    pathSpeed: (0.55 + Math.random()*0.2) * (isWhale ? 0.7 : 1),
-    diveCool: 0,
-    fireCool: rand(1.5, 4),
-    flashT: 0,
-    // drawing extras
-    width: isWhale ? 38 : 22,
-    height: isWhale ? 44 : 26,
-  };
-}
-
-// Build a smooth bezier-ish path (cubic) by sampling
-function buildEntryPath(targetX, targetY, side) {
-  // side: 'left' or 'right' or 'top'
-  const pts = [];
-  let p0, p1, p2, p3;
-  if (side === 'left') {
-    p0 = { x: -30, y: 60 };
-    p1 = { x: W*0.3, y: H*0.1 };
-    p2 = { x: W*0.1, y: H*0.6 };
-    p3 = { x: targetX, y: targetY };
-  } else if (side === 'right') {
-    p0 = { x: W+30, y: 60 };
-    p1 = { x: W*0.7, y: H*0.1 };
-    p2 = { x: W*0.9, y: H*0.6 };
-    p3 = { x: targetX, y: targetY };
-  } else {
-    // top center swirl
-    p0 = { x: W/2 + (Math.random()<0.5?-1:1)*120, y: -40 };
-    p1 = { x: W*0.2, y: H*0.55 };
-    p2 = { x: W*0.8, y: H*0.3 };
-    p3 = { x: targetX, y: targetY };
-  }
-  const steps = 40;
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const u = 1 - t;
-    const x = u*u*u*p0.x + 3*u*u*t*p1.x + 3*u*t*t*p2.x + t*t*t*p3.x;
-    const y = u*u*u*p0.y + 3*u*u*t*p1.y + 3*u*t*t*p2.y + t*t*t*p3.y;
-    pts.push({ x, y });
-  }
-  return pts;
-}
-
-// Build a dive path: start at current pos, swoop down past player area, optionally exit and come back
-function buildDivePath(fromX, fromY, targetX, targetY) {
-  const pts = [];
-  // dive down with sweep across screen
-  const sweep = (targetX - fromX);
-  const p0 = { x: fromX, y: fromY };
-  const p1 = { x: fromX + sweep*0.4, y: fromY + 140 };
-  const p2 = { x: targetX - sweep*0.3, y: H + 50 };
-  const p3 = { x: targetX, y: H + 80 };
-  const steps = 50;
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const u = 1 - t;
-    pts.push({
-      x: u*u*u*p0.x + 3*u*u*t*p1.x + 3*u*t*t*p2.x + t*t*t*p3.x,
-      y: u*u*u*p0.y + 3*u*u*t*p1.y + 3*u*t*t*p2.y + t*t*t*p3.y,
-    });
-  }
-  return pts;
-}
-
-// ---------- BOSS ----------
-function makeBoss(stage) {
-  const tier = Math.floor((stage - 1) / 5);
-  const hp = 80 + tier * 40 + stage * 6;
-  return {
-    type: 'boss',
-    x: W/2, y: -60, targetX: W/2, targetY: 110,
-    hp, maxHp: hp,
-    phase: 0,          // 0 entry, 1 main, 2 enrage
-    t: 0,
-    fireCool: 2,
-    moveT: 0,
-    width: 90, height: 90,
-    state: 'entry',
-    flashT: 0,
-  };
-}
-
-// ---------- STAGE SETUP ----------
-function spawnStage(stage) {
-  enemies.length = 0;
-  eBullets.length = 0;
-  enemyDrops.length = 0;
-  boss.active = false; boss.ref = null;
-
-  Audio.sfx.stageStart();
-
-  // Difficulty
-  const isBoss = (stage % 5 === 0);
-  if (isBoss) {
-    boss.active = true;
-    boss.ref = makeBoss(stage);
-    Audio.sfx.bossWarn();
-    // smaller formation as escort
-    const cols = 5;
-    const rows = 2;
-    formation.cols = cols; formation.rows = rows;
-    formation.originX = W/2;
-    formation.originY = 220;
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const target = formation.pos(c, r);
-        const side = c < cols/2 ? 'left' : 'right';
-        const path = buildEntryPath(target.x, target.y, side);
-        const t = (r === 0) ? (Math.random() < 0.5 ? 'doji' : 'hammer') : 'bear';
-        const e = makeEnemy(t, c, r, path);
-        e.pathSpeed *= 0.9;
-        enemies.push(e);
-      }
-    }
-    return;
-  }
-
-  // Normal stage formation
-  const cols = Math.min(8, 4 + Math.floor(stage/2));
-  const rows = Math.min(5, 3 + Math.floor(stage/3));
-  formation.cols = cols; formation.rows = rows;
-  formation.originX = W/2;
-  formation.originY = 90 + Math.min(20, stage * 1.5);
-
-  // Composition: top rows = elite types, bottom rows = bulls/bears
-  const types = [];
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      let t = 'bull';
-      const roll = Math.random();
-      if (r === 0) {
-        t = roll < 0.55 ? 'doji' : (roll < 0.8 ? 'star' : 'marubozu');
-      } else if (r === 1) {
-        t = roll < 0.55 ? 'hammer' : (roll < 0.85 ? 'star' : 'bear');
-      } else if (r === 2) {
-        t = roll < 0.5 ? 'bear' : (roll < 0.85 ? 'hammer' : 'bull');
-      } else {
-        t = roll < 0.5 ? 'bull' : 'bear';
-      }
-      types.push(t);
-    }
-  }
-
-  // From stage 3 onward, a whale crashes the formation every 2 stages: replace
-  // one center-row slot with a WHALE for guaranteed jackpot drop.
-  if (stage >= 3 && stage % 2 === 1) {
-    const whaleRow = Math.min(rows - 2, Math.max(1, Math.floor(rows/2)));
-    const whaleCol = Math.floor(cols / 2);
-    const idx = whaleRow * cols + whaleCol;
-    types[idx] = 'whale';
-    // Announce after a beat so it lands during entry, not during STAGE banner
-    setTimeout(() => {
-      if (game.state === 'PLAY' || game.state === 'READY') {
-        slogan('whaleSpawn', W/2, 200, '#3aa9ff', 14);
-        Audio.sfx.bossWarn();
-      }
-    }, 1800);
-  }
-
-  // Stagger entry waves
-  const order = [];
-  for (let i = 0; i < cols*rows; i++) order.push(i);
-  // shuffle
-  for (let i = order.length-1; i > 0; i--) {
-    const j = randi(0, i+1);
-    [order[i], order[j]] = [order[j], order[i]];
-  }
-  let delayAccum = 0;
-  order.forEach((idx, k) => {
-    const c = idx % cols;
-    const r = Math.floor(idx / cols);
-    const target = formation.pos(c, r);
-    const sideRoll = Math.random();
-    const side = sideRoll < 0.4 ? 'left' : sideRoll < 0.8 ? 'right' : 'top';
-    const path = buildEntryPath(target.x, target.y, side);
-    const e = makeEnemy(types[idx], c, r, path);
-    e.pathT = -delayAccum * e.pathSpeed; // negative so it waits
-    delayAccum += 0.06;
-    enemies.push(e);
-  });
-}
-
-// ---------- ENEMY UPDATE / RENDER ----------
-function updateEnemies(dt, stage) {
-  formation.update(dt);
-
-  // count formation enemies for dive selection
-  const formers = enemies.filter(e => e.state === 'formation');
-  // randomly pick enemies to dive
-  // Dive frequency scales with stage
-  const diveChance = 0.012 + stage * 0.0025;
-  for (const e of formers) {
-    e.diveCool -= dt;
-    if (e.diveCool <= 0 && Math.random() < diveChance) {
-      e.state = 'dive';
-      const tx = clamp(player.x + rand(-50, 50), 30, W-30);
-      e.divePath = buildDivePath(e.x, e.y, tx, H);
-      e.diveT = 0;
-      e.diveSpeed = 0.7 + Math.random() * 0.3 + stage * 0.02;
-      e.diveCool = 4 + Math.random() * 6;
-    }
-  }
-
-  for (let i = enemies.length - 1; i >= 0; i--) {
-    const e = enemies[i];
-    e.flashT = Math.max(0, e.flashT - dt);
-
-    if (e.state === 'entry') {
-      e.pathT += dt * e.pathSpeed;
-      if (e.pathT < 0) {
-        // waiting offscreen
-        const p = e.path[0];
-        e.x = p.x; e.y = p.y;
-      } else {
-        const idx = Math.min(e.path.length - 1, Math.floor(e.pathT * e.path.length));
-        const next = Math.min(e.path.length - 1, idx + 1);
-        const p = e.path[idx];
-        const np = e.path[next];
-        e.x = p.x; e.y = p.y;
-        e.angle = Math.atan2(np.y - p.y, np.x - p.x) + Math.PI/2;
-        if (idx >= e.path.length - 1) {
-          e.state = 'formation';
-          e.angle = 0;
-          // Once last enemy locks in, play a sound
-          const stillEntering = enemies.some(x => x.state === 'entry');
-          if (!stillEntering) Audio.sfx.formationLock();
-        }
-      }
-    } else if (e.state === 'formation') {
-      const slot = formation.pos(e.col, e.row);
-      e.x = slot.x; e.y = slot.y;
-      // gentle bob
-      e.angle = Math.sin(formation.swayT*2 + e.col + e.row) * 0.12;
-      // fire?
-      e.fireCool -= dt;
-      const T = CANDLE_TYPES[e.type];
-      if (e.fireCool <= 0 && T.fire > 0 && Math.random() < T.fire * 60 * dt) {
-        enemyShoot(e, false);
-        e.fireCool = rand(2.5, 6);
-      } else if (e.fireCool <= 0) {
-        e.fireCool = rand(1.5, 4);
-      }
-    } else if (e.state === 'dive') {
-      e.diveT += dt * e.diveSpeed;
-      const path = e.divePath;
-      const idx = Math.min(path.length - 1, Math.floor(e.diveT * path.length));
-      const next = Math.min(path.length - 1, idx + 1);
-      const p = path[idx], np = path[next];
-      e.x = p.x; e.y = p.y;
-      e.angle = Math.atan2(np.y - p.y, np.x - p.x) + Math.PI/2;
-      // Star type leaves trail
-      if (e.type === 'star' && Math.random() < 0.5) {
-        spawnParticles(e.x, e.y, C.yellow, 1, 0.4, 0.3, 2);
-      }
-      // Aim shots during dive for snipers
-      const T = CANDLE_TYPES[e.type];
-      e.fireCool -= dt;
-      if (e.fireCool <= 0 && T.fire > 0 && Math.random() < 0.4) {
-        enemyShoot(e, true);
-        e.fireCool = 0.8 + Math.random() * 0.6;
-      }
-      if (idx >= path.length - 1) {
-        // Exited bottom; come back from top into formation
-        e.state = 'returning';
-        const slot = formation.pos(e.col, e.row);
-        e.returnPath = buildEntryPath(slot.x, slot.y, Math.random() < 0.5 ? 'left' : 'right');
-        e.returnT = 0;
-        e.x = e.returnPath[0].x; e.y = e.returnPath[0].y;
-      }
-    } else if (e.state === 'returning') {
-      e.returnT += dt * 0.9;
-      const path = e.returnPath;
-      const idx = Math.min(path.length - 1, Math.floor(e.returnT * path.length));
-      const next = Math.min(path.length - 1, idx + 1);
-      const p = path[idx], np = path[next];
-      e.x = p.x; e.y = p.y;
-      e.angle = Math.atan2(np.y - p.y, np.x - p.x) + Math.PI/2;
-      if (idx >= path.length - 1) {
-        e.state = 'formation';
-        e.angle = 0;
-      }
-    }
-  }
-}
-
-function enemyShoot(e, aim) {
-  const speed = 220 + Math.random()*60;
-  let vx = 0, vy = speed;
-  if (aim) {
-    const dx = player.x - e.x;
-    const dy = player.y - e.y;
-    const len = Math.hypot(dx, dy) || 1;
-    vx = (dx/len) * speed;
-    vy = (dy/len) * speed;
-  }
-  const T = CANDLE_TYPES[e.type];
-  eBullets.push({ x: e.x, y: e.y + 8, vx, vy, color: T.color, life: 3.5, age: 0, size: 4 });
-  Audio.sfx.enemyHit(); // muted small thump
-}
-
-// ---------- DRAW CANDLE ENEMY ----------
-function drawCandle(e) {
-  ctx.save();
-  ctx.translate(e.x, e.y);
-  ctx.rotate(e.angle || 0);
-  const T = CANDLE_TYPES[e.type];
-  const w = e.width || 22;
-  const h = e.height || 26;
-  const bodyH = h * T.body;
-  const wickH = h * T.wick;
-  const col = T.color;
-
-  // Flash white when hit
-  const flash = e.flashT > 0;
-  const bodyCol = flash ? C.white : col;
-
-  // Glow
-  ctx.shadowColor = col;
-  ctx.shadowBlur = 8;
-
-  // Wick (vertical line above and below body)
-  ctx.strokeStyle = bodyCol;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(0, -h/2);
-  ctx.lineTo(0,  h/2);
-  ctx.stroke();
-
-  // Body
-  ctx.fillStyle = bodyCol;
-  const bw = w * 0.75;
-  ctx.fillRect(-bw/2, -bodyH/2, bw, bodyH);
-  // Body outline brighter
-  ctx.shadowBlur = 12;
-  ctx.strokeStyle = bodyCol;
-  ctx.lineWidth = 1;
-  ctx.strokeRect(-bw/2, -bodyH/2, bw, bodyH);
-
-  ctx.shadowBlur = 0;
-
-  // Face — different per type
-  ctx.fillStyle = flash ? C.bg : (e.type === 'bull' ? '#053a0a' : e.type === 'bear' ? '#3a050a' : '#000');
-  // eyes
-  const eyeY = -bodyH/2 + bodyH * 0.35;
-  ctx.fillRect(-bw/4 - 1, eyeY - 1, 3, 3);
-  ctx.fillRect( bw/4 - 2, eyeY - 1, 3, 3);
-  // mouth differs by type
-  const mouthY = -bodyH/2 + bodyH * 0.7;
-  if (e.type === 'bull' || e.type === 'star') {
-    // smug grin
-    ctx.fillRect(-bw/4, mouthY, bw/2, 1);
-    ctx.fillRect(-bw/4, mouthY - 1, 1, 1);
-    ctx.fillRect( bw/4 - 1, mouthY - 1, 1, 1);
-  } else if (e.type === 'bear' || e.type === 'hammer' || e.type === 'doji' || e.type === 'marubozu') {
-    // mean frown
-    ctx.fillRect(-bw/4, mouthY, bw/2, 1);
-    ctx.fillRect(-bw/4, mouthY + 1, 1, 1);
-    ctx.fillRect( bw/4 - 1, mouthY + 1, 1, 1);
-  }
-
-  // Whale gets a chunky armored body, big eyes, and a money $ on the body
-  if (e.type === 'whale') {
-    // glowing rim
-    ctx.shadowColor = '#3aa9ff';
-    ctx.shadowBlur = 14;
-    ctx.strokeStyle = C.cyan; ctx.lineWidth = 2;
-    ctx.strokeRect(-bw/2 - 2, -bodyH/2 - 2, bw + 4, bodyH + 4);
-    // blowhole spray on top
-    ctx.fillStyle = C.cyan;
-    const spray = Math.sin(performance.now()*0.012);
-    ctx.fillRect(-1, -h/2 - 4, 2, 3);
-    ctx.fillRect(-3, -h/2 - 6 - spray*1.5, 2, 2);
-    ctx.fillRect( 1, -h/2 - 6 + spray*1.5, 2, 2);
-    // big dollar sign mark
-    ctx.shadowBlur = 6;
-    ctx.fillStyle = C.yellow;
-    ctx.font = "bold 14px 'Courier New', monospace";
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('$', 0, 1);
-    ctx.shadowBlur = 0;
-    // HP pips on top edge
-    ctx.fillStyle = C.yellow;
-    for (let i = 0; i < e.hp; i++) {
-      ctx.fillRect(-bw/2 + 3 + i*5, -bodyH/2 + 2, 3, 2);
-    }
-  }
-  // Marubozu adds armored caps
-  if (e.type === 'marubozu') {
-    ctx.fillStyle = bodyCol;
-    ctx.fillRect(-bw/2 - 2, -bodyH/2 - 1, bw + 4, 2);
-    ctx.fillRect(-bw/2 - 2,  bodyH/2 - 1, bw + 4, 2);
-    // HP pips
-    ctx.fillStyle = C.yellow;
-    for (let i = 0; i < e.hp; i++) {
-      ctx.fillRect(-bw/2 + 2 + i*4, -bodyH/2 + 2, 2, 2);
-    }
-  }
-  if (e.type === 'doji') {
-    // small cross bar (horizontal line)
-    ctx.strokeStyle = bodyCol;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(-bw/2 - 4, 0);
-    ctx.lineTo( bw/2 + 4, 0);
-    ctx.stroke();
-  }
-  if (e.type === 'hammer') {
-    // emphasized lower wick
-    ctx.strokeStyle = bodyCol;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(0, bodyH/2); ctx.lineTo(0, h/2 + 4);
-    ctx.stroke();
-  }
-
-  ctx.restore();
-}
-
-// ---------- BOSS ----------
-function updateBoss(dt, stage) {
-  const b = boss.ref;
-  if (!b) return;
-  b.t += dt;
-  b.flashT = Math.max(0, b.flashT - dt);
-  if (b.state === 'entry') {
-    b.y = lerp(b.y, b.targetY, Math.min(1, dt * 1.5));
-    if (Math.abs(b.y - b.targetY) < 1) { b.state = 'main'; b.t = 0; }
-  } else {
-    b.moveT += dt;
-    b.x = W/2 + Math.sin(b.moveT * 0.6) * (W*0.32);
-    b.y = b.targetY + Math.sin(b.moveT * 0.9) * 14;
-    // Phase 2 when below half HP
-    if (b.hp < b.maxHp * 0.5 && b.phase < 1) {
-      b.phase = 1;
-      Audio.sfx.bossWarn();
-      popup(W/2, 220, 'MARGIN CALL!', C.red, 1.4, -10, 18);
-    }
-    if (b.hp < b.maxHp * 0.2 && b.phase < 2) {
-      b.phase = 2;
-      Audio.sfx.bossWarn();
-      popup(W/2, 220, 'CIRCUIT BREAKER', C.purple, 1.4, -10, 18);
-    }
-    // Firing patterns
-    b.fireCool -= dt;
-    if (b.fireCool <= 0) {
-      bossFire(b, stage);
-      const base = 1.6 - Math.min(1.2, stage*0.04);
-      b.fireCool = base * (b.phase === 0 ? 1.0 : b.phase === 1 ? 0.65 : 0.45);
-    }
-  }
-}
-function bossFire(b, stage) {
-  // Patterns by phase
-  if (b.phase === 0) {
-    // 5-way spread aimed
-    const dx = player.x - b.x, dy = player.y - b.y;
-    const base = Math.atan2(dy, dx);
-    for (let i = -2; i <= 2; i++) {
-      const a = base + i * 0.18;
-      eBullets.push({ x: b.x, y: b.y + 20, vx: Math.cos(a)*230, vy: Math.sin(a)*230, color: C.pink, life: 3, age: 0, size: 5 });
-    }
-  } else if (b.phase === 1) {
-    // Radial burst + 2 aimed
-    const N = 14;
-    for (let i = 0; i < N; i++) {
-      const a = (i / N) * Math.PI * 2 + b.t;
-      eBullets.push({ x: b.x, y: b.y, vx: Math.cos(a)*180, vy: Math.sin(a)*180, color: C.red, life: 3.5, age: 0, size: 4 });
-    }
-    for (let i = -1; i <= 1; i += 2) {
-      const dx = player.x - b.x + i*40, dy = player.y - b.y;
-      const len = Math.hypot(dx,dy)||1;
-      eBullets.push({ x: b.x, y: b.y, vx: (dx/len)*260, vy: (dy/len)*260, color: C.yellow, life: 3, age: 0, size: 5 });
-    }
-  } else {
-    // Phase 2 enrage: spiral + tracker
-    const N = 18;
-    for (let i = 0; i < N; i++) {
-      const a = (i / N) * Math.PI * 2 + b.t*2;
-      eBullets.push({ x: b.x, y: b.y, vx: Math.cos(a)*200, vy: Math.sin(a)*200, color: C.purple, life: 3.2, age: 0, size: 4 });
-    }
-    // homing-ish
-    const dx = player.x - b.x, dy = player.y - b.y;
-    const len = Math.hypot(dx,dy)||1;
-    eBullets.push({ x: b.x, y: b.y, vx: (dx/len)*240, vy: (dy/len)*240, color: C.cyan, life: 4, age: 0, size: 7, homing: 0.6 });
-  }
-  Audio.sfx.enemyHit();
-}
-function drawBoss() {
-  const b = boss.ref;
-  if (!b) return;
-  ctx.save();
-  ctx.translate(b.x, b.y);
-  // Big stacked candlestick "Market Maker"
-  const w = b.width;
-  const h = b.height;
-  const flash = b.flashT > 0;
-  const col1 = flash ? C.white : C.pink;
-  const col2 = flash ? C.white : C.purple;
-
-  // wick
-  ctx.strokeStyle = col1;
-  ctx.lineWidth = 3;
-  ctx.shadowColor = col1; ctx.shadowBlur = 14;
-  ctx.beginPath();
-  ctx.moveTo(0, -h/2 - 18); ctx.lineTo(0, h/2 + 18);
-  ctx.stroke();
-
-  // body - split top/bottom
-  ctx.fillStyle = col1;
-  ctx.fillRect(-w/2, -h/2, w, h/2);
-  ctx.fillStyle = col2;
-  ctx.fillRect(-w/2, 0, w, h/2);
-
-  // armor plates
-  ctx.shadowBlur = 6;
-  ctx.strokeStyle = C.yellow;
-  ctx.lineWidth = 2;
-  ctx.strokeRect(-w/2, -h/2, w, h);
-  ctx.beginPath();
-  ctx.moveTo(-w/2, 0); ctx.lineTo(w/2, 0); ctx.stroke();
-
-  ctx.shadowBlur = 0;
-  // eyes
-  ctx.fillStyle = C.bg;
-  ctx.fillRect(-w/4 - 4, -h/4 - 4, 8, 8);
-  ctx.fillRect( w/4 - 4, -h/4 - 4, 8, 8);
-  ctx.fillStyle = C.red;
-  ctx.fillRect(-w/4 - 2, -h/4 - 2, 4, 4);
-  ctx.fillRect( w/4 - 2, -h/4 - 2, 4, 4);
-  // mouth: angry teeth
-  ctx.fillStyle = C.bg;
-  ctx.fillRect(-w/4, h/4 - 4, w/2, 8);
-  ctx.fillStyle = C.white;
-  for (let i = 0; i < 5; i++) {
-    ctx.fillRect(-w/4 + 2 + i*((w/2 - 4)/5), h/4 - 4, ((w/2 - 4)/5)-1, 4);
-  }
-  ctx.restore();
-
-  // boss HP bar
-  ctx.save();
-  const bw = 200, bh = 6;
-  ctx.fillStyle = '#220';
-  ctx.fillRect(W/2 - bw/2, 8, bw, bh);
-  ctx.fillStyle = C.pink;
-  ctx.fillRect(W/2 - bw/2, 8, bw * (b.hp / b.maxHp), bh);
-  ctx.strokeStyle = C.cyan; ctx.lineWidth = 1;
-  ctx.strokeRect(W/2 - bw/2, 8, bw, bh);
-  drawText('MARKET MAKER', W/2, 18, { size: 9, color: C.pink, glow: 6, align:'center' });
-  ctx.restore();
-}
-
-// ---------- DROPS ----------
-const DROP_TYPES = ['BUY','HODL','MOON','DIVIDEND','BOMB','WINGMAN'];
-function maybeDropPowerUp(e) {
-  const T = CANDLE_TYPES[e.type];
-  if (Math.random() < T.drop) {
-    const drop = DROP_TYPES[randi(0, DROP_TYPES.length)];
-    enemyDrops.push({ x: e.x, y: e.y, vy: 60, type: drop, life: 12, age: 0 });
-  }
-}
-function updateDrops(dt) {
-  for (let i = enemyDrops.length-1; i >= 0; i--) {
-    const d = enemyDrops[i];
-    d.y += d.vy * dt;
-    d.age += dt;
-    if (d.y > H + 20 || d.age > d.life) enemyDrops.splice(i, 1);
-  }
-}
-function drawDrops() {
-  for (const d of enemyDrops) {
-    const color = ({
-      BUY: C.cyan, HODL: C.green, MOON: C.yellow, DIVIDEND: C.pink, BOMB: C.purple, WINGMAN: C.orange,
-    })[d.type];
-    ctx.save();
-    ctx.translate(d.x, d.y);
-    const pulse = Math.sin(d.age * 8) * 0.2 + 1;
-    ctx.scale(pulse, pulse);
-    ctx.shadowColor = color; ctx.shadowBlur = 14;
-    ctx.strokeStyle = color; ctx.lineWidth = 2;
-    ctx.strokeRect(-10, -10, 20, 20);
-    ctx.fillStyle = color;
-    ctx.fillRect(-6, -6, 12, 12);
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = C.bg;
-    ctx.font = "bold 7px 'Courier New', monospace";
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const label = d.type[0];
-    ctx.fillText(label, 0, 1);
-    ctx.restore();
-  }
-}
-function applyPowerUp(type) {
-  Audio.sfx.powerup();
-  bgChart.reactPower();
-  slogan('powerup', player.x, player.y - 50, C.yellow, 11);
-  switch (type) {
-    case 'BUY':
-      player.power = Math.min(3, player.power + 1);
-      popup(player.x, player.y - 24, 'BUY +1', C.cyan, 1.0);
-      break;
-    case 'HODL':
-      player.shield = Math.max(player.shield, 7);
-      popup(player.x, player.y - 24, 'HODL SHIELD', C.green, 1.0);
-      break;
-    case 'MOON':
-      player.rapid = 7;
-      popup(player.x, player.y - 24, 'MOON FIRE', C.yellow, 1.0);
-      break;
-    case 'DIVIDEND':
-      game.lives = Math.min(5, game.lives + 1);
-      game.addScore(500, player.x, player.y - 24, 'DIVIDEND +$500');
-      break;
-    case 'BOMB':
-      player.bomb = Math.min(3, player.bomb + 1);
-      popup(player.x, player.y - 24, 'FED BOMB +1', C.purple, 1.0);
-      break;
-    case 'WINGMAN':
-      player.hasWingman = true;
-      player.wingmanX = player.x + 26;
-      popup(player.x, player.y - 24, 'WINGMAN', C.orange, 1.0);
-      break;
-  }
-}
-
-// ---------- GAME STATE ----------
-const game = {
-  state: 'TITLE',   // TITLE, READY, PLAY, STAGE_CLEAR, DIED, GAME_OVER
-  stage: 1,
-  score: 0,
-  hiScore: 0,
-  lives: 3,
-  stageT: 0,
-  readyT: 0,
-  stockPrice: 100,
-  multiplier: 1,
-  comboT: 0,
-  shake: 0,
-  paused: false,
-
-  start() {
-    this.stage = 1;
-    this.score = 0;
-    this.lives = 3;
-    this.stockPrice = 100;
-    this.multiplier = 1;
-    this.comboT = 0;
-    player.reset();
-    bullets.length = 0; eBullets.length = 0; particles.length = 0; enemyDrops.length = 0;
-    bgChart.init();
-    this.state = 'READY';
-    this.readyT = 0;
-    spawnStage(this.stage);
-  },
-  togglePause() {
-    if (this.state !== 'PLAY' && this.state !== 'STAGE_CLEAR') return;
-    this.paused = !this.paused;
-  },
-  handleConfirm() {
-    if (this.state === 'TITLE')      this.start();
-    else if (this.state === 'GAME_OVER') {
-      // back to title after a moment
-      if (this.gameOverT > 1.5) this.state = 'TITLE';
-    }
-  },
-  addScore(v, x, y, label) {
-    const mul = this.multiplier;
-    const total = Math.floor(v * mul);
-    this.score += total;
-    if (this.score > this.hiScore) this.hiScore = this.score;
-    this.stockPrice += total / 25;
-    bgChart.reactKill();
-    if (x !== undefined) {
-      const txt = label || `+$${total}${mul>1?` x${mul.toFixed(1)}`:''}`;
-      popup(x, y, txt, mul >= 4 ? C.pink : mul >= 2 ? C.yellow : C.cyan, 0.9);
-    }
-  },
-  hitMultiplier() {
-    const prev = this.multiplier;
-    this.multiplier = Math.min(8, this.multiplier + 0.1);
-    this.comboT = 2.4;
-    // Slogan triggers when crossing combo tiers
-    if (prev < 3 && this.multiplier >= 3) slogan('combo3', W/2, 150, C.green, 14);
-    else if (prev < 5 && this.multiplier >= 5) slogan('combo5', W/2, 150, C.yellow, 16);
-    else if (prev < 8 && this.multiplier >= 8) slogan('combo8', W/2, 150, C.pink, 20);
-  },
-  loseLife() {
-    this.lives--;
-    this.multiplier = 1;
-    this.stockPrice = Math.max(20, this.stockPrice - 15);
-    bgChart.reactDeath();
-    this.shake = 18;
-    Audio.sfx.playerHit();
-    if (this.lives < 0) {
-      this.state = 'GAME_OVER';
-      this.gameOverT = 0;
-      Audio.sfx.gameOver();
-    } else {
-      this.state = 'DIED';
-      this.diedT = 0;
-    }
-  }
-};
-
-// ---------- COLLISIONS ----------
-function circleHits(ax, ay, ar, bx, by, br) {
-  const r = ar + br;
-  return dist2(ax, ay, bx, by) <= r*r;
-}
-
-// ---------- UPDATE ----------
-let last = performance.now();
-function frame(now) {
-  const dt = Math.min(0.033, (now - last) / 1000);
-  last = now;
-  update(dt);
-  render();
-  requestAnimationFrame(frame);
-}
-
-function update(dt) {
-  if (game.paused && game.state === 'PLAY') return;
-
-  // Stars + chart
-  let starMul = 1;
-  if (game.state === 'PLAY') starMul = 1.5;
-  if (boss.active && boss.ref) starMul = 2;
-  updateStars(dt, starMul);
-  bgChart.update(dt);
-
-  // Particles + popups
-  updateParticles(dt);
-  updatePopups(dt);
-
-  if (game.state === 'TITLE') {
-    return;
-  }
-
-  if (game.state === 'READY') {
-    game.readyT += dt;
-    if (game.readyT > 1.5) {
-      game.state = 'PLAY';
-      game.stageT = 0;
-    }
-    return;
-  }
-
-  if (game.state === 'STAGE_CLEAR') {
-    game.readyT += dt;
-    if (game.readyT > 1.8) {
-      game.stage++;
-      spawnStage(game.stage);
-      game.state = 'READY';
-      game.readyT = 0;
-    }
-    return;
-  }
-
-  if (game.state === 'DIED') {
-    game.diedT += dt;
-    if (game.diedT > 1.5) {
-      // respawn
-      player.x = W/2; player.y = H - 60;
-      player.power = 1; player.rapid = 0; player.shield = 0;
-      player.hasWingman = false; player.invuln = 2.2;
-      player.alive = true;
-      game.state = 'PLAY';
-    }
-    return;
-  }
-
-  if (game.state === 'GAME_OVER') {
-    game.gameOverT = (game.gameOverT || 0) + dt;
-    return;
-  }
-
-  // ----- PLAY -----
-  game.stageT += dt;
-  if (game.comboT > 0) { game.comboT -= dt; if (game.comboT <= 0) game.multiplier = 1; }
-  if (game.shake > 0) game.shake = Math.max(0, game.shake - dt*40);
-
-  // Player controls
-  if (player.alive) {
-    const focus = keys['ShiftLeft'] || keys['ShiftRight'];
-    const sp = focus ? player.focusSpeed : player.speed;
-    let dx = 0, dy = 0;
-    if (keys['ArrowLeft']  || keys['KeyA']) dx -= 1;
-    if (keys['ArrowRight'] || keys['KeyD']) dx += 1;
-    if (keys['ArrowUp']    || keys['KeyW']) dy -= 1;
-    if (keys['ArrowDown']  || keys['KeyS']) dy += 1;
-    if (dx && dy) { dx *= 0.707; dy *= 0.707; }
-    player.x = clamp(player.x + dx * sp * dt, 14, W - 14);
-    // Limit vertical movement to lower 40% of screen
-    player.y = clamp(player.y + dy * sp * dt, H * 0.55, H - 24);
-
-    // Wingman tracks ~26px right of player
-    if (player.hasWingman) {
-      const target = player.x + 26;
-      player.wingmanX += (target - player.wingmanX) * 0.35;
-    }
-
-    // Cooldown
-    player.cooldown = Math.max(0, player.cooldown - dt);
-    if (keys['Space']) {
-      // bind fireRate read fresh
-      if (player.cooldown <= 0) {
-        Audio.sfx.shoot();
-        const rate = player.rapid > 0 ? player.fireRate * 0.55 : player.fireRate;
-        player.cooldown = rate;
-        const shots = [];
-        if (player.power === 1) shots.push({ x: player.x, y: player.y - 12, vx: 0, vy: -640 });
-        else if (player.power === 2) { shots.push({ x: player.x - 6, y: player.y - 10, vx: 0, vy: -640 }); shots.push({ x: player.x + 6, y: player.y - 10, vx: 0, vy: -640 }); }
-        else { shots.push({ x: player.x - 8, y: player.y - 8, vx: -90, vy: -620 }); shots.push({ x: player.x, y: player.y - 12, vx: 0, vy: -680 }); shots.push({ x: player.x + 8, y: player.y - 8, vx: 90, vy: -620 }); }
-        if (player.hasWingman) shots.push({ x: player.wingmanX, y: player.y - 10, vx: 0, vy: -640 });
-        for (const s of shots) bullets.push({ x: s.x, y: s.y, vx: s.vx, vy: s.vy, damage: 1, life: 2, age: 0 });
-      }
-    }
-    // Bomb on shift+down? Use 'KeyB' or alt for bomb
-    if (keys['KeyB']) {
-      if (player.bomb > 0) {
-        player.bomb--;
-        keys['KeyB'] = false; // single fire
-        triggerBomb();
-      }
-    }
-    // timers
-    if (player.invuln > 0) player.invuln -= dt;
-    if (player.rapid > 0)  player.rapid -= dt;
-    if (player.shield > 0) player.shield -= dt;
-  }
-
-  // Bullets player
-  for (let i = bullets.length-1; i >= 0; i--) {
-    const b = bullets[i];
-    b.x += b.vx * dt; b.y += b.vy * dt;
-    b.age += dt;
-    if (b.age > b.life || b.y < -10 || b.x < -10 || b.x > W+10) bullets.splice(i, 1);
-  }
-  // Bullets enemy
-  for (let i = eBullets.length-1; i >= 0; i--) {
-    const b = eBullets[i];
-    if (b.homing) {
-      const dx = player.x - b.x, dy = player.y - b.y;
-      const len = Math.hypot(dx,dy) || 1;
-      const cur = Math.hypot(b.vx, b.vy);
-      b.vx = lerp(b.vx, (dx/len) * cur, b.homing * dt);
-      b.vy = lerp(b.vy, (dy/len) * cur, b.homing * dt);
-    }
-    b.x += b.vx * dt; b.y += b.vy * dt;
-    b.age += dt;
-    if (b.age > b.life || b.y > H+20 || b.y < -20 || b.x < -20 || b.x > W+20) eBullets.splice(i, 1);
-  }
-
-  // Enemies
-  updateEnemies(dt, game.stage);
-
-  // Boss
-  if (boss.active) updateBoss(dt, game.stage);
-
-  // Drops
-  updateDrops(dt);
-
-  // Collisions: bullets <-> enemies
-  for (let i = bullets.length-1; i >= 0; i--) {
-    const b = bullets[i];
-    let hit = false;
-    for (let j = enemies.length-1; j >= 0; j--) {
-      const e = enemies[j];
-      if (e.state === 'entry' && e.pathT < 0) continue;
-      const hitR = (e.width || 22) * 0.55;
-      if (circleHits(b.x, b.y, 2, e.x, e.y, hitR)) {
-        e.hp -= b.damage;
-        e.flashT = 0.08;
-        Audio.sfx.enemyHit();
-        hit = true;
-        if (e.hp <= 0) {
-          // award
-          const T = CANDLE_TYPES[e.type];
-          const bonus = e.state === 'dive' ? 1.5 : 1;
-          game.hitMultiplier();
-          game.addScore(Math.floor(T.score * bonus), e.x, e.y);
-          // Whale-specific: huge particles, jackpot slogan, money rain
-          if (e.type === 'whale') {
-            spawnParticles(e.x, e.y, '#3aa9ff', 40, 5, 1.2, 5);
-            spawnParticles(e.x, e.y, C.yellow,   30, 4, 1.0, 4);
-            Audio.sfx.bigBoom();
-            game.shake = 14;
-            slogan('whaleKill', e.x, e.y - 30, C.yellow, 16);
-            // Drop a guaranteed DIVIDEND + a wad of money particles
-            enemyDrops.push({ x: e.x, y: e.y, vy: 60, type: 'DIVIDEND', life: 12, age: 0 });
-            for (let k = 0; k < 6; k++) {
-              setTimeout(() => {
-                if (game.state === 'PLAY') {
-                  popup(e.x + rand(-30, 30), e.y + rand(-10, 10), '$' + randi(50,300), C.yellow, 1.2);
-                }
-              }, k * 80);
-            }
-          } else {
-            spawnParticles(e.x, e.y, T.color, 14, 3, 0.7, 3);
-            Audio.sfx.explode();
-          }
-          maybeDropPowerUp(e);
-          // Doji splits into 2 doji-children that immediately dive
-          if (e.type === 'doji' && !e.split) {
-            for (let k = -1; k <= 1; k += 2) {
-              const child = makeEnemy('bear', e.col, e.row, [{x: e.x + k*8, y: e.y}]);
-              child.state = 'dive';
-              child.split = true;
-              child.divePath = buildDivePath(e.x + k*8, e.y, e.x + k*60, H);
-              child.diveT = 0; child.diveSpeed = 1.0;
-              child.width = 16; child.height = 18;
-              enemies.push(child);
-            }
-          }
-          enemies.splice(j, 1);
-        }
-        break;
-      }
-    }
-    // boss hit
-    if (!hit && boss.active && boss.ref) {
-      const bo = boss.ref;
-      if (Math.abs(b.x - bo.x) < bo.width/2 && Math.abs(b.y - bo.y) < bo.height/2) {
-        bo.hp -= b.damage;
-        bo.flashT = 0.06;
-        spawnParticles(b.x, b.y, C.pink, 4, 1.5, 0.3, 2);
-        hit = true;
-        if (bo.hp <= 0) {
-          // boss defeated
-          spawnParticles(bo.x, bo.y, C.pink, 40, 5, 1.4, 5);
-          spawnParticles(bo.x, bo.y, C.purple, 40, 5, 1.4, 5);
-          spawnParticles(bo.x, bo.y, C.yellow, 30, 5, 1.4, 4);
-          Audio.sfx.bigBoom();
-          game.shake = 30;
-          game.addScore(5000 + game.stage * 500, bo.x, bo.y, `MARKET CRASHED +$${5000 + game.stage*500}`);
-          slogan('bossKill', W/2, H/2 - 20, C.pink, 18);
-          boss.active = false; boss.ref = null;
-        }
-      }
-    }
-    if (hit) bullets.splice(i, 1);
-  }
-
-  // Collisions: player <-> enemy bullets
-  if (player.alive && player.invuln <= 0) {
-    for (let i = eBullets.length-1; i >= 0; i--) {
-      const b = eBullets[i];
-      if (circleHits(b.x, b.y, b.size*0.6, player.x, player.y, 8)) {
-        eBullets.splice(i, 1);
-        if (player.shield > 0) {
-          spawnParticles(player.x, player.y, C.green, 10, 2, 0.5, 3);
-          player.shield = Math.max(0, player.shield - 1.5);
-          Audio.sfx.enemyHit();
-          slogan('hodlSave', player.x, player.y - 24, C.green, 11);
-          continue;
-        }
-        playerDies();
-        break;
-      }
-    }
-  }
-  // Player <-> enemy collision (kamikaze)
-  if (player.alive && player.invuln <= 0) {
-    for (const e of enemies) {
-      if (e.state === 'entry' && e.pathT < 0) continue;
-      const colR = (e.width || 22) * 0.5;
-      if (circleHits(player.x, player.y, 9, e.x, e.y, colR)) {
-        spawnParticles(e.x, e.y, CANDLE_TYPES[e.type].color, 14, 3, 0.7, 3);
-        Audio.sfx.explode();
-        const idx = enemies.indexOf(e);
-        if (idx >= 0) enemies.splice(idx, 1);
-        if (player.shield > 0) {
-          player.shield = Math.max(0, player.shield - 2);
-        } else {
-          playerDies();
-          break;
-        }
-      }
-    }
-    // boss body
-    if (player.alive && boss.active && boss.ref) {
-      const bo = boss.ref;
-      if (Math.abs(player.x - bo.x) < bo.width/2 + 4 && Math.abs(player.y - bo.y) < bo.height/2 + 4) {
-        if (player.shield > 0) {
-          player.shield = 0;
-        } else {
-          playerDies();
-        }
-      }
-    }
-  }
-
-  // Drops <-> player
-  for (let i = enemyDrops.length-1; i >= 0; i--) {
-    const d = enemyDrops[i];
-    if (circleHits(d.x, d.y, 10, player.x, player.y, 12)) {
-      applyPowerUp(d.type);
-      enemyDrops.splice(i, 1);
-    }
-  }
-
-  // Check stage clear
-  if (!boss.active && enemies.length === 0 && game.state === 'PLAY') {
-    game.state = 'STAGE_CLEAR';
-    game.readyT = 0;
-    Audio.sfx.coinUp();
-    // stage bonus
-    const bonus = 1000 + game.stage * 200;
-    game.addScore(bonus, W/2, H/2 - 30, `STAGE CLEAR +$${bonus}`);
-    slogan('stageClear', W/2, H/2 + 30, C.green, 13);
-  } else if (boss.active && !boss.ref) {
-    // boss dead, also clear formation if any
-    if (enemies.length === 0) {
-      game.state = 'STAGE_CLEAR';
-      game.readyT = 0;
-      Audio.sfx.coinUp();
-    }
-  }
-}
-
-function triggerBomb() {
-  // Fed bomb: clears all enemy bullets, damages all enemies
-  Audio.sfx.bigBoom();
-  game.shake = 14;
-  spawnParticles(W/2, H/2, C.purple, 60, 6, 1.0, 5);
-  for (let i = eBullets.length-1; i >= 0; i--) {
-    spawnParticles(eBullets[i].x, eBullets[i].y, C.purple, 2, 1, 0.3, 2);
-    eBullets.splice(i, 1);
-  }
-  for (let i = enemies.length-1; i >= 0; i--) {
-    const e = enemies[i];
-    e.hp -= 2;
-    e.flashT = 0.1;
-    if (e.hp <= 0) {
-      const T = CANDLE_TYPES[e.type];
-      game.addScore(Math.floor(T.score * 0.5), e.x, e.y);
-      spawnParticles(e.x, e.y, T.color, 10, 2.5, 0.6, 3);
-      enemies.splice(i, 1);
-    }
-  }
-  if (boss.active && boss.ref) {
-    boss.ref.hp -= 12;
-    boss.ref.flashT = 0.12;
-  }
-  slogan('bombUse', W/2, H/2 + 40, C.purple, 18);
-}
-
-function playerDies() {
-  if (!player.alive) return;
-  player.alive = false;
-  spawnParticles(player.x, player.y, C.cyan, 40, 4, 1.2, 4);
-  spawnParticles(player.x, player.y, C.pink, 25, 5, 1.0, 3);
-  slogan('hit', player.x, player.y - 28, C.red, 13);
-  game.loseLife();
-}
-
-// ---------- RENDER ----------
-function render() {
-  // Clear with deep bg
-  ctx.fillStyle = C.bg;
-  ctx.fillRect(0, 0, W, H);
-
-  // Shake offset
-  let sx = 0, sy = 0;
-  if (game.shake > 0) {
-    sx = rand(-game.shake, game.shake)*0.3;
-    sy = rand(-game.shake, game.shake)*0.3;
-  }
-  ctx.save();
-  ctx.translate(sx, sy);
-
-  // Stars
-  drawStars();
-
-  // Background chart
-  bgChart.draw();
-
-  // Bullets player
-  for (const b of bullets) {
-    ctx.fillStyle = C.cyan;
-    ctx.shadowColor = C.cyan; ctx.shadowBlur = 10;
-    ctx.fillRect(b.x-1.5, b.y-6, 3, 10);
-    ctx.shadowBlur = 0;
-  }
-
-  // Drops
-  drawDrops();
-
-  // Enemies
-  for (const e of enemies) drawCandle(e);
-
-  // Boss
-  if (boss.active && boss.ref) drawBoss();
-
-  // Enemy bullets
-  for (const b of eBullets) {
-    ctx.save();
-    ctx.shadowColor = b.color; ctx.shadowBlur = 12;
-    ctx.fillStyle = b.color;
-    ctx.beginPath();
-    ctx.arc(b.x, b.y, b.size, 0, Math.PI*2);
-    ctx.fill();
-    ctx.fillStyle = '#fff';
-    ctx.beginPath(); ctx.arc(b.x, b.y, Math.max(1, b.size*0.4), 0, Math.PI*2); ctx.fill();
-    ctx.restore();
-  }
-
-  // Player ship
-  if (player.alive && (game.state === 'PLAY' || game.state === 'STAGE_CLEAR' || game.state === 'READY')) {
-    drawPlayer();
-  }
-
-  // Particles
-  drawParticles();
-
-  // Popups
-  drawPopups();
-
-  ctx.restore();  // shake
-
-  // HUD
-  drawHUD();
-
-  // State overlays
-  if (game.state === 'TITLE')      drawTitle();
-  else if (game.state === 'READY') drawReady();
-  else if (game.state === 'STAGE_CLEAR') drawStageClear();
-  else if (game.state === 'DIED')  drawDied();
-  else if (game.state === 'GAME_OVER') drawGameOver();
-
-  if (game.paused && game.state === 'PLAY') drawPaused();
-}
-
-function drawPlayer() {
-  ctx.save();
-  ctx.translate(player.x, player.y);
-  const blink = player.invuln > 0 && Math.floor(performance.now()/80) % 2 === 0;
-  if (!blink) {
-    // Shield aura
-    if (player.shield > 0) {
-      ctx.shadowColor = C.green; ctx.shadowBlur = 16;
-      ctx.strokeStyle = C.green;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(0, 0, 18 + Math.sin(performance.now()*0.012)*2, 0, Math.PI*2);
-      ctx.stroke();
-      ctx.shadowBlur = 0;
-    }
-    // Body — neon trader ship
-    ctx.shadowColor = C.cyan; ctx.shadowBlur = 10;
-    ctx.fillStyle = C.cyan;
-    // main triangle
-    ctx.beginPath();
-    ctx.moveTo(0, -12);
-    ctx.lineTo(-10, 8);
-    ctx.lineTo(10, 8);
-    ctx.closePath();
-    ctx.fill();
-    // wings
-    ctx.fillStyle = C.pink;
-    ctx.shadowColor = C.pink;
-    ctx.fillRect(-14, 2, 4, 8);
-    ctx.fillRect(10, 2, 4, 8);
-    // cockpit
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = C.yellow;
-    ctx.fillRect(-2, -8, 4, 5);
-    // thruster
-    const t = performance.now()/30;
-    ctx.fillStyle = C.orange;
-    ctx.fillRect(-3, 8, 6, 4 + Math.sin(t)*2);
-    ctx.fillStyle = C.yellow;
-    ctx.fillRect(-1, 8, 2, 3);
-  }
-  ctx.restore();
-
-  // Wingman
-  if (player.hasWingman) {
-    ctx.save();
-    ctx.translate(player.wingmanX, player.y + 4);
-    ctx.shadowColor = C.orange; ctx.shadowBlur = 10;
-    ctx.fillStyle = C.orange;
-    ctx.beginPath();
-    ctx.moveTo(0, -8);
-    ctx.lineTo(-7, 6);
-    ctx.lineTo(7, 6);
-    ctx.closePath();
-    ctx.fill();
-    ctx.shadowBlur = 0;
-    ctx.restore();
-  }
-}
-
-// ---------- HUD ----------
-function drawHUD() {
-  // Top strip
-  ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,0.55)';
-  ctx.fillRect(0, 0, W, 36);
-  ctx.strokeStyle = 'rgba(0,240,255,0.35)';
-  ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(0, 36); ctx.lineTo(W, 36); ctx.stroke();
-  ctx.restore();
-
-  drawText('SCORE', 8, 4, { size: 8, color: C.cyan, glow: 4 });
-  drawText('$' + game.score.toLocaleString(), 8, 14, { size: 14, color: C.yellow, glow: 6 });
-
-  drawText('HI-SCORE', W - 8, 4, { size: 8, color: C.pink, glow: 4, align: 'right' });
-  drawText('$' + game.hiScore.toLocaleString(), W - 8, 14, { size: 14, color: C.pink, glow: 6, align: 'right' });
-
-  // Stock ticker center
-  const upBig = game.stockPrice >= 100;
-  const tickerColor = upBig ? C.green : C.red;
-  drawText('YOUR STOCK', W/2, 4, { size: 8, color: tickerColor, glow: 4, align: 'center' });
-  drawText('$' + game.stockPrice.toFixed(2), W/2, 14, { size: 14, color: tickerColor, glow: 6, align: 'center' });
-
-  // Bottom strip
-  ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,0.55)';
-  ctx.fillRect(0, H - 24, W, 24);
-  ctx.strokeStyle = 'rgba(0,240,255,0.35)';
-  ctx.beginPath(); ctx.moveTo(0, H - 24); ctx.lineTo(W, H - 24); ctx.stroke();
-  ctx.restore();
-
-  // Lives icons
-  for (let i = 0; i < game.lives; i++) {
-    ctx.save();
-    ctx.translate(12 + i*16, H - 12);
-    ctx.shadowColor = C.cyan; ctx.shadowBlur = 4;
-    ctx.fillStyle = C.cyan;
-    ctx.beginPath();
-    ctx.moveTo(0, -6); ctx.lineTo(-5, 4); ctx.lineTo(5, 4); ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-  }
-
-  // Stage indicator
-  drawText('STAGE ' + game.stage, W/2, H - 18, { size: 10, color: C.cyan, glow: 6, align: 'center' });
-
-  // Multiplier
-  if (game.multiplier > 1) {
-    const col = game.multiplier >= 4 ? C.pink : game.multiplier >= 2 ? C.yellow : C.cyan;
-    drawText('x' + game.multiplier.toFixed(1), W - 8, H - 18, { size: 12, color: col, glow: 6, align: 'right' });
-  } else {
-    drawText('COMBO READY', W - 8, H - 18, { size: 8, color: '#446', align: 'right' });
-  }
-
-  // Power-up indicators - small icons on right side mid-bottom
-  let ix = 96; const iy = H - 18;
-  if (player.power > 1) { drawText('BUY x' + player.power, ix, iy, { size: 8, color: C.cyan, glow: 4 }); ix += 60; }
-  if (player.shield > 0) { drawText('HODL ' + player.shield.toFixed(0) + 's', ix, iy, { size: 8, color: C.green, glow: 4 }); ix += 64; }
-  if (player.rapid > 0) { drawText('MOON ' + player.rapid.toFixed(0) + 's', ix, iy, { size: 8, color: C.yellow, glow: 4 }); ix += 64; }
-  if (player.hasWingman) { drawText('WINGMAN', ix, iy, { size: 8, color: C.orange, glow: 4 }); ix += 60; }
-  if (player.bomb > 0) { drawText('BOMB:' + player.bomb + ' [B]', 200, iy, { size: 8, color: C.purple, glow: 4 }); }
-}
-
-// ---------- OVERLAYS ----------
-function drawTitle() {
-  ctx.fillStyle = 'rgba(0,0,0,0.55)';
-  ctx.fillRect(0, 60, W, H-90);
-
-  drawText('GALAXIA', W/2, 110, { size: 38, color: C.pink, glow: 18, align: 'center' });
-  drawText('CLASSIC', W/2, 150, { size: 38, color: C.cyan, glow: 18, align: 'center' });
-
-  drawText('▸ CANDLE HUNTER ◂', W/2, 200, { size: 12, color: C.yellow, glow: 6, align: 'center' });
-
-  // Pulsing prompt
-  const pulse = (Math.sin(performance.now()/300) + 1) / 2;
-  ctx.globalAlpha = 0.4 + 0.6 * pulse;
-  drawText('PRESS SPACE TO INSERT COIN', W/2, 280, { size: 14, color: C.green, glow: 8, align: 'center' });
-  ctx.globalAlpha = 1;
-
-  // Legend block
-  drawText('ENEMY ROSTER', W/2, 330, { size: 10, color: C.pink, glow: 6, align: 'center' });
-  const items = [
-    ['BULL',     C.green,    'basic upward candle'],
-    ['BEAR',     C.red,      'fires aimed shots'],
-    ['DOJI',     C.cyan,     'splits into two children'],
-    ['HAMMER',   C.orange,   'aggressive diver'],
-    ['STAR',     C.yellow,   'zigzag trail dive'],
-    ['MARUBOZU', C.pink,     'armored tank, 3 HP'],
-    ['WHALE',    '#3aa9ff',  'BIG MONEY drop, 5 HP'],
-  ];
-  items.forEach((it, i) => {
-    const y = 350 + i*16;
-    // mini swatch
-    ctx.fillStyle = it[1]; ctx.shadowColor = it[1]; ctx.shadowBlur = 6;
-    ctx.fillRect(80, y+2, 8, 8);
-    ctx.shadowBlur = 0;
-    drawText(it[0], 100, y, { size: 10, color: it[1], glow: 4 });
-    drawText(it[2], 196, y, { size: 9, color: '#aab', glow: 0 });
-  });
-
-  drawText('SHOOT THE CANDLES. DON\'T GET MARGIN CALLED.', W/2, 478, { size: 9, color: C.cyan, glow: 4, align: 'center' });
-  drawText('© 2026 NEON FINANCE INC.', W/2, 502, { size: 8, color: '#446', align: 'center' });
-  drawText('HI-SCORE: $' + game.hiScore.toLocaleString(), W/2, 522, { size: 9, color: C.pink, glow: 4, align: 'center' });
-}
-
-function drawReady() {
-  ctx.fillStyle = 'rgba(0,0,0,0.4)';
-  ctx.fillRect(0, H/2 - 40, W, 80);
-  drawText('STAGE ' + game.stage, W/2, H/2 - 20, { size: 28, color: C.yellow, glow: 12, align: 'center' });
-  const sub = (game.stage % 5 === 0) ? 'MARKET MAKER APPROACHING' : 'CANDLES INCOMING';
-  drawText(sub, W/2, H/2 + 12, { size: 11, color: (game.stage % 5 === 0) ? C.red : C.cyan, glow: 6, align: 'center' });
-}
-
-function drawStageClear() {
-  ctx.fillStyle = 'rgba(0,0,0,0.5)';
-  ctx.fillRect(0, H/2 - 40, W, 80);
-  drawText('STAGE CLEAR', W/2, H/2 - 20, { size: 22, color: C.green, glow: 12, align: 'center' });
-  drawText('PORTFOLIO: $' + game.stockPrice.toFixed(2), W/2, H/2 + 8, { size: 12, color: C.yellow, glow: 6, align: 'center' });
-}
-
-function drawDied() {
-  const blink = Math.floor(game.diedT * 6) % 2;
-  if (blink) drawText('LIQUIDATED', W/2, H/2 - 8, { size: 22, color: C.red, glow: 12, align: 'center' });
-  drawText('CONTINUING...', W/2, H/2 + 18, { size: 10, color: C.cyan, glow: 4, align: 'center' });
-}
-
-function drawGameOver() {
-  ctx.fillStyle = 'rgba(0,0,0,0.6)';
-  ctx.fillRect(0, 0, W, H);
-  drawText('GAME OVER', W/2, H/2 - 60, { size: 30, color: C.red, glow: 14, align: 'center' });
-  drawText('MARGIN CALLED', W/2, H/2 - 24, { size: 12, color: C.pink, glow: 6, align: 'center' });
-  drawText('FINAL SCORE', W/2, H/2 + 16, { size: 10, color: C.cyan, glow: 4, align: 'center' });
-  drawText('$' + game.score.toLocaleString(), W/2, H/2 + 32, { size: 18, color: C.yellow, glow: 8, align: 'center' });
-
-  // Rank
-  const rank = getRank(game.score);
-  drawText('RANK: ' + rank, W/2, H/2 + 64, { size: 12, color: C.pink, glow: 6, align: 'center' });
-
-  if ((game.gameOverT || 0) > 1.5) {
-    const pulse = (Math.sin(performance.now()/300) + 1) / 2;
-    ctx.globalAlpha = 0.4 + 0.6 * pulse;
-    drawText('PRESS SPACE FOR TITLE', W/2, H/2 + 110, { size: 10, color: C.green, glow: 4, align: 'center' });
-    ctx.globalAlpha = 1;
-  }
-}
-
-function getRank(score) {
-  if (score >= 100000) return 'MASTER OF THE UNIVERSE';
-  if (score >= 50000)  return 'WALL STREET LEGEND';
-  if (score >= 25000)  return 'HEDGE FUND MANAGER';
-  if (score >= 10000)  return 'PORTFOLIO MANAGER';
-  if (score >=  5000)  return 'DAY TRADER';
-  if (score >=  2000)  return 'INTERN';
-  return 'PAPER HANDS';
-}
-
-function drawPaused() {
-  ctx.fillStyle = 'rgba(0,0,0,0.65)';
-  ctx.fillRect(0, 0, W, H);
-  drawText('PAUSED', W/2, H/2 - 8, { size: 24, color: C.cyan, glow: 12, align: 'center' });
-  drawText('PRESS P TO RESUME', W/2, H/2 + 22, { size: 10, color: C.yellow, glow: 4, align: 'center' });
-}
-
-// ---------- BOOT ----------
-bgChart.init();
-game.state = 'TITLE';
-requestAnimationFrame(frame);
-
-// ---------- RESIZE / FOCUS ----------
-addEventListener('blur', () => { if (game.state === 'PLAY') game.paused = true; });
-
-</script>
 </body>
 </html>
