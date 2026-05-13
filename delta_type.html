@@ -1045,6 +1045,7 @@ const game = {
     if (this.state === 'TITLE') this.start();
     else if (this.state === 'OUTRO' || this.state === 'GAME_OVER') {
       if ((this.endT || 0) > 1.5) this.state = 'TITLE';
+    }
   },
   spaceDown() {
     if (this.state !== 'PLAY' && this.state !== 'BOSS') return;
